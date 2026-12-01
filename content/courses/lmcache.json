@@ -1779,6 +1779,10 @@
         {
           "title": "LMCache compatibility",
           "url": "https://docs.lmcache.ai/getting_started/compatibility.html"
+        },
+        {
+          "title": "LMCache · How gRPC in LMCache Closed the Gap and Surpassed ZMQ (2026-11-23)",
+          "url": "https://blog.lmcache.ai/en/2026/11/23/grpc-in-lmcache-surpassed-zmq/"
         }
       ],
       "explanation": [
@@ -1800,6 +1804,16 @@
           "body": {
             "zh": "三条请求后端状态true,false,true。基线中间一条重算105ms且仍成功；changed关闭回退，中间一条5ms报错。错误很快并不表示服务体验更好。",
             "en": "Backend outcomes are true,false,true. Baseline recomputes the middle request in105ms and succeeds; disabling fallback produces a5ms error. Fast failure does not imply better service."
+          }
+        },
+        {
+          "title": {
+            "zh": "缓存超时前，什么在排队？",
+            "en": "What is queuing before a cache timeout?"
+          },
+          "body": {
+            "zh": "在 LMCache 团队分析的同机多进程（MP）部署中，多个引擎共用一个缓存服务。查找、写入和结束会话通过 RPC 发送指令，KV 数据另走 CUDA IPC。假设 4 个引擎各有 25 个推理请求/秒，每个请求产生 3 次 RPC 并搬运 2 MiB 数据。算一算，控制端收到 300 RPC/s，数据端需要 200 MiB/s。若控制端上限为 250 RPC/s、数据带宽为 400 MiB/s，持续负载下控制请求会积压。此时重试还会增加 RPC 数量，先检查 RPC 等待时间和每秒完成数。",
+            "en": "In the same-node multiprocess (MP) setup analyzed by the LMCache team, several engines share a cache server. RPCs carry lookup, store and session-end commands. KV payloads travel separately via CUDA IPC. Suppose four engines each receive 25 inference requests per second, with three RPCs and 2 MiB moved per request. Work out the demand on each path. The control path sees 300 RPC/s and the data path needs 200 MiB/s. With a 250 RPC/s control limit and 400 MiB/s of data bandwidth, the control queue grows under sustained load. Retries add more calls. Check RPC wait time and completions per second before increasing the retry budget."
           }
         }
       ],

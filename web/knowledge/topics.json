@@ -1,10 +1,11 @@
 {
   "version": 1,
-  "reviewedAt": "2026-11-14",
+  "reviewedAt": "2026-12-02",
   "topics": [
     {
       "id": "prefill-decode",
       "category": "serving",
+      "reviewedAt": "2026-11-14",
       "title": {
         "zh": "Prefill 与 Decode：把等待拆开",
         "en": "Prefill and decode: separate the waits"
@@ -101,7 +102,8 @@
       ],
       "related": [
         "continuous-batching",
-        "prefix-caching"
+        "prefix-caching",
+        "suffix-decoding"
       ],
       "sources": [
         {
@@ -113,6 +115,7 @@
     {
       "id": "kv-capacity",
       "category": "serving",
+      "reviewedAt": "2026-11-14",
       "title": {
         "zh": "KV Cache 与 GQA：先把字节算对",
         "en": "KV cache and GQA: count bytes first"
@@ -221,6 +224,7 @@
     {
       "id": "paged-attention",
       "category": "serving",
+      "reviewedAt": "2026-11-14",
       "title": {
         "zh": "Paged Attention：逻辑连续，物理分块",
         "en": "Paged attention: logical sequences, physical blocks"
@@ -325,6 +329,7 @@
     {
       "id": "prefix-caching",
       "category": "serving",
+      "reviewedAt": "2026-11-14",
       "title": {
         "zh": "前缀缓存：复用的是同一计算上下文",
         "en": "Prefix caching: reuse the same computational context"
@@ -425,7 +430,8 @@
       ],
       "related": [
         "paged-attention",
-        "cache-transfer"
+        "cache-transfer",
+        "rank-cache-routing"
       ],
       "sources": [
         {
@@ -441,6 +447,7 @@
     {
       "id": "continuous-batching",
       "category": "serving",
+      "reviewedAt": "2026-11-14",
       "title": {
         "zh": "连续批处理：在迭代边界重新装车",
         "en": "Continuous batching: refill at iteration boundaries"
@@ -553,6 +560,7 @@
     {
       "id": "quantization",
       "category": "serving",
+      "reviewedAt": "2026-11-14",
       "title": {
         "zh": "量化：先验证误差，再讨论节省",
         "en": "Quantization: verify error before savings"
@@ -661,6 +669,7 @@
     {
       "id": "tensor-strides",
       "category": "performance",
+      "reviewedAt": "2026-11-14",
       "title": {
         "zh": "Tensor stride：形状之外的地址规则",
         "en": "Tensor strides: address rules beyond shape"
@@ -769,6 +778,7 @@
     {
       "id": "roofline",
       "category": "performance",
+      "reviewedAt": "2026-11-14",
       "title": {
         "zh": "Roofline：用算术强度提出瓶颈假设",
         "en": "Roofline: a hypothesis from arithmetic intensity"
@@ -877,6 +887,7 @@
     {
       "id": "kernel-fusion",
       "category": "performance",
+      "reviewedAt": "2026-11-14",
       "title": {
         "zh": "Kernel 融合：省去中间搬运",
         "en": "Kernel fusion: remove intermediate movement"
@@ -985,6 +996,7 @@
     {
       "id": "gradient-accumulation",
       "category": "performance",
+      "reviewedAt": "2026-11-14",
       "title": {
         "zh": "梯度累积：等效 batch 的条件",
         "en": "Gradient accumulation: when batches are equivalent"
@@ -1089,6 +1101,7 @@
     {
       "id": "all-reduce",
       "category": "performance",
+      "reviewedAt": "2026-11-14",
       "title": {
         "zh": "All-reduce：结果语义先于带宽",
         "en": "All-reduce: semantics before bandwidth"
@@ -1197,6 +1210,7 @@
     {
       "id": "sharding",
       "category": "performance",
+      "reviewedAt": "2026-11-14",
       "title": {
         "zh": "分片训练：静态占用与运行峰值",
         "en": "Sharded training: resident state versus peak memory"
@@ -1305,6 +1319,7 @@
     {
       "id": "backpressure",
       "category": "platform",
+      "reviewedAt": "2026-11-14",
       "title": {
         "zh": "背压：把等待放在可控制的位置",
         "en": "Backpressure: keep waiting under control"
@@ -1413,6 +1428,7 @@
     {
       "id": "retry-idempotency",
       "category": "platform",
+      "reviewedAt": "2026-11-14",
       "title": {
         "zh": "重试与幂等：不知道结果，不等于没有发生",
         "en": "Retries and idempotency: an unknown result may have happened"
@@ -1525,6 +1541,7 @@
     {
       "id": "queue-autoscaling",
       "category": "platform",
+      "reviewedAt": "2026-11-14",
       "title": {
         "zh": "按队列扩缩容：容量需要时间到达",
         "en": "Queue-driven autoscaling: capacity arrives late"
@@ -1633,6 +1650,7 @@
     {
       "id": "gpu-placement",
       "category": "platform",
+      "reviewedAt": "2026-11-14",
       "title": {
         "zh": "GPU 调度：总量够，不等于放得下",
         "en": "GPU placement: enough in total is not enough"
@@ -1745,6 +1763,7 @@
     {
       "id": "cache-transfer",
       "category": "platform",
+      "reviewedAt": "2026-11-14",
       "title": {
         "zh": "KV 搬运：何时比重新计算划算",
         "en": "KV transfer: when moving beats recomputing"
@@ -1845,7 +1864,8 @@
       ],
       "related": [
         "prefix-caching",
-        "kv-capacity"
+        "kv-capacity",
+        "kv-control-plane"
       ],
       "sources": [
         {
@@ -1857,6 +1877,7 @@
     {
       "id": "slo-budget",
       "category": "platform",
+      "reviewedAt": "2026-11-14",
       "title": {
         "zh": "SLO 与错误预算：把体验写成可计算规则",
         "en": "SLO and error budget: make experience measurable"
@@ -1963,6 +1984,338 @@
         {
           "title": "Google SRE workbook: implementing SLOs",
           "url": "https://sre.google/workbook/implementing-slos/"
+        }
+      ]
+    },
+    {
+      "id": "suffix-decoding",
+      "category": "serving",
+      "reviewedAt": "2026-12-02",
+      "title": {
+        "zh": "vLLM 的后缀解码怎样一次验证几个 token？",
+        "en": "How suffix decoding verifies several tokens in vLLM"
+      },
+      "summary": {
+        "zh": "两张货品标签写到同样的几个词，上次接着写的内容能用来猜这一次吗？试着圈出可以直接接受的词，再亲手处理第一个猜错的位置。",
+        "en": "Two inventory labels end with the same words. Could the next words on the old label help write the new one? Mark the guesses you can keep and correct the first mismatch."
+      },
+      "explain": [
+        {
+          "zh": "把当前文本末尾的几个 token（词元）圈起来，这段结尾叫作后缀。vLLM 的 Model Runner V2 在 GPU 上找两类线索。一类来自本请求之前的输入或输出，另一类来自已经完成的回答。历史回答中有多处匹配时，跟在它们后面的 token 可以投票选出候选。这样就能省下单独的草稿模型。",
+          "en": "A suffix is the sequence of tokens at the end of the current text. On the GPU, vLLM Model Runner V2 looks for matches earlier in the same request and in completed responses. When several past responses match, their continuations can vote on the proposed tokens. This supplies a draft without loading a second model."
+        },
+        {
+          "zh": "提出候选以后，目标模型可以在一次前向计算中给候选路径上的多个位置评分。这里先学贪心解码，每一步都选分数最高的 token。从前往后保留连续匹配的候选，遇到第一个分歧就用目标模型的选择纠正，因为后续猜测用到了已经猜错的上下文。",
+          "en": "With a draft in hand, the target model can score positions along that path in one forward pass. For this lesson use greedy decoding, which picks the highest-scoring token at each step. Keep consecutive matches from the start. At the first mismatch, emit the target’s choice and discard later guesses because they relied on the wrong context."
+        }
+      ],
+      "example": {
+        "setup": {
+          "zh": "旧标签为 the item | blue cup here，竖线标出匹配的边界。新标签也停在 the item。把每个空格分隔项当成 1 个教学 token。设输出预算还剩 3 个 token，目标模型逐步贪心生成的基线是 blue cup today。",
+          "en": "An old label reads the item | blue cup here, with the bar marking the end of the match. The new label also ends in the item. Each space-delimited item stands for one toy token. Three output slots remain, and the greedy baseline is blue cup today."
+        },
+        "steps": [
+          {
+            "zh": "后缀 the item 匹配到历史里的 2 个 token。取它后面的 blue、cup、here 作为本轮 3 个候选。",
+            "en": "The two-token suffix the item matches the old label. Copy its continuation blue, cup, here as the three candidates."
+          },
+          {
+            "zh": "第一个位置目标选 blue。沿着已确认的 blue 再看第二个位置，目标选 cup。连续接受了 2 个候选。",
+            "en": "The target picks blue for the first position. Given that confirmed blue, it picks cup for the second. Two consecutive candidates are accepted."
+          },
+          {
+            "zh": "第三个位置，草稿给 here，目标在 blue cup 后选择 today。写入 today，得到 blue cup today，正好用完 3 个输出位置。",
+            "en": "At the third position the draft says here and the target picks today after blue cup. Emit today. The result blue cup today fills the three available slots."
+          }
+        ],
+        "result": {
+          "zh": "本轮提议了 3 个 token，接受其中 2 个，再提交 1 个目标模型的纠正。产生这 3 个输出原需 3 轮目标前向，现在用了 1 轮验证。要判断节省了多少毫秒，还需给提议和验证分别计时。",
+          "en": "Of three draft tokens, two were accepted and one target correction was emitted. Producing these three output tokens took one target verification pass versus three ordinary target passes. Timing both drafting and verification tells you how many milliseconds that saves."
+        }
+      },
+      "tradeoffs": [
+        {
+          "zh": "前缀缓存复用读入提示词时已算好的 KV 状态。后缀解码利用重复的内容来猜之后的输出。记录首 token 到达时间、后续 token 间隔和输出吞吐，可以看清收益发生在哪个阶段。",
+          "en": "A prefix-cache hit avoids some work reading the prompt. Suffix decoding uses repetition to guess future output. Record time to first token, subsequent token intervals and output throughput to see which stage improves."
+        },
+        {
+          "zh": "固定格式的清单经常出现相似续写。换成内容分散的回答或提高并发，每个多验证的位置仍会消耗算力。MRV2 可按批次调整验证长度。对照实验应固定模型、解码规则、请求集合和并发。",
+          "en": "Inventory templates often repeat. With varied responses or high concurrency, every extra position still costs verification work. MRV2 can adapt verification length per batch. For an A/B run, hold the model, decoding rule, requests and concurrency constant."
+        }
+      ],
+      "mistake": {
+        "zh": "把草稿中任何一个看着熟悉的词都算作命中，会高估进展。先从头数连续通过的 token，再计入目标模型给出的纠正。全数通过且仍有输出空间时，还可能提交额外的目标 token。遇到结束标记或耗尽输出预算就停止。",
+        "en": "Counting a familiar token anywhere in the draft overstates progress. Count consecutive matches from the start, then the target correction. A fully accepted draft can yield an additional target token if there is room. Stop at an end token or the output limit."
+      },
+      "check": {
+        "question": {
+          "zh": "设普通贪心每轮 8 ms，本轮提议花 2 ms、验证花 12 ms。上例省了多少时间？如果第一个候选就错，且这些耗时不变，同样的计算还划算吗？",
+          "en": "Suppose an ordinary greedy step takes 8 ms, drafting takes 2 ms and verification takes 12 ms. How much time does the example save? What if the very first guess is wrong and the timings stay the same?"
+        },
+        "answer": {
+          "zh": "对相同的 3 个输出，基线为 3 × 8 = 24 ms，提议与验证合计 2 + 12 = 14 ms，省 10 ms。若首位就错，这轮只提交 1 个纠正 token。生成同样 1 个 token 的基线只需 8 ms，这次多花 6 ms。",
+          "en": "For the same three output tokens the baseline costs 3 × 8 = 24 ms. Draft and verify cost 2 + 12 = 14 ms, saving 10 ms. A first-position mismatch emits only one corrected token. Producing that one token normally costs 8 ms, so speculation costs 6 ms extra."
+        }
+      },
+      "diagram": [
+        {
+          "zh": "圈出当前后缀",
+          "en": "Take the suffix"
+        },
+        {
+          "zh": "从历史取候选",
+          "en": "Find a past continuation"
+        },
+        {
+          "zh": "目标模型验证",
+          "en": "Verify with the target"
+        },
+        {
+          "zh": "提交匹配与纠正",
+          "en": "Emit matches and correction"
+        }
+      ],
+      "lessons": [
+        {
+          "course": "vllm",
+          "day": 5
+        },
+        {
+          "course": "vllm",
+          "day": 4
+        }
+      ],
+      "related": [
+        "prefill-decode",
+        "prefix-caching"
+      ],
+      "sources": [
+        {
+          "title": "vLLM · GPU suffix decoding in Model Runner V2 (2026-11-30)",
+          "url": "https://vllm.ai/blog/2026-11-30-suffix-decoding-mrv2"
+        }
+      ]
+    },
+    {
+      "id": "rank-cache-routing",
+      "category": "platform",
+      "reviewedAt": "2026-12-02",
+      "title": {
+        "zh": "SGLang 的哪个 rank 能更早读完提示词？",
+        "en": "Which SGLang attention rank can finish prefill first?"
+      },
+      "summary": {
+        "zh": "同一 Pod 里，读过这段提示词的计算单元可能正在排队。给两个位置各算一遍排队时间和剩余计算，找出该把请求送到哪里。",
+        "en": "Inside one pod, the worker that has seen a prompt may already have a queue. Estimate queueing and remaining work for two destinations, then decide where to send the request."
+      },
+      "explain": [
+        {
+          "zh": "Pod 是 Kubernetes 中一起部署的一组容器。在 llm-d 的 GLM-5.2 参考部署里，SGLang 的专家权重分布在多张 GPU 上，注意力部分有多个可分别接收请求的副本。每个副本有自己的数据并行编号（attention-DP rank）和本地 KV 缓存。一个副本读过这段提示词，另一个可能仍要从头计算。",
+          "en": "A Kubernetes pod groups containers deployed together. In llm-d’s GLM-5.2 reference deployment, SGLang distributes expert weights across GPUs. Its attention replicas can receive requests individually. Each has a data-parallel rank and its own local KV cache, so a prompt prefix already processed on one replica may be cold on its neighbor."
+        },
+        {
+          "zh": "这套部署把每个 rank 注册为可独立寻址的 InferencePool 端点。路由器按 rank 跟踪可能已缓存的前缀和正在处理的 token。读入提示词（prefill）时可以利用缓存位置，生成输出（decode）时另选负载较轻的 rank。前缀位置来自近似跟踪，实际执行时缓存可能已被驱逐。",
+          "en": "Each rank in this setup has its own routable InferencePool endpoint. The router tracks probable prefix locations and tokens in flight per rank. Prefill can use a warm prefix while decode is assigned separately by load. Prefix tracking is approximate. An advertised prefix can be evicted before the request runs."
+        }
+      ],
+      "example": {
+        "setup": {
+          "zh": "两个已就绪的 prefill rank 要处理同一条 200-token 提示词，速度均为 2 token/ms。A 等待 60 ms，预计可直接复用 160 个 token。B 等待 10 ms，可复用 40 个。用一道手算题估计完成 prefill 的时间，假设命中在 GPU 本地，忽略传输。",
+          "en": "Two ready prefill ranks can process a 200-token prompt at 2 tokens/ms each. A has 60 ms of queueing and an estimated 160 reusable tokens. B has 10 ms of queueing and 40 reusable tokens. Estimate prefill completion assuming local GPU hits and no transfer cost."
+        },
+        "steps": [
+          {
+            "zh": "先筛出已就绪且可接这个请求的端点。对每个端点，预计完成时间 = 本 rank 等待时间 +（输入 token 数 − 可复用前缀 token 数）÷ 处理速度。",
+            "en": "First keep ready endpoints eligible for the request. For each rank, estimate queue time + (input tokens − reusable prefix tokens) ÷ processing rate."
+          },
+          {
+            "zh": "A 剩 200 − 160 = 40 个 token 要算。需要 40 ÷ 2 = 20 ms，连同等待共 60 + 20 = 80 ms。",
+            "en": "A has 200 − 160 = 40 tokens left to process. That takes 40 ÷ 2 = 20 ms. With its queue, A finishes in 60 + 20 = 80 ms."
+          },
+          {
+            "zh": "B 剩 200 − 40 = 160 个 token 要算。需要 160 ÷ 2 = 80 ms，连同等待共 10 + 80 = 90 ms。",
+            "en": "B has 200 − 40 = 160 tokens left. That takes 160 ÷ 2 = 80 ms. With its queue, B finishes in 10 + 80 = 90 ms."
+          }
+        ],
+        "result": {
+          "zh": "选 A，估计早 10 ms 读完。这两个 rank 的平均等待为 35 ms，但请求实际上只会进入其中一个队列。上式是帮助比较的教学模型，真实路由和客户端首 token 时间还受批处理、传输等因素影响。",
+          "en": "Choose A, estimated to finish 10 ms earlier. The pod average is 35 ms of queueing, yet the request joins one specific queue. This classroom score estimates prefill completion. Actual routing and client time to first token also depend on factors such as batching and transfer."
+        }
+      },
+      "tradeoffs": [
+        {
+          "zh": "从 GPU、主机内存或共享存储取回同样长度的前缀，耗时可能相差很大。遇到分层缓存（HiCache），可以给候选端点再加一项预计取回耗时，然后比较是否直接重算更快。",
+          "en": "The same prefix length can have very different access costs in GPU memory, host RAM or shared storage. With tiered caching such as HiCache, add estimated fetch time for each candidate and compare with recomputing."
+        },
+        {
+          "zh": "把请求发出的时刻、所选 rank、预计和实际命中的 token 数及完成时刻记下来。用同一负载与轮询路由对照，可以区分收益来自缓存复用还是一次恰巧较短的队列。",
+          "en": "Record dispatch time, selected rank, predicted and actual hit tokens, and completion time. Replay the same load with round-robin routing to distinguish useful reuse from a lucky short queue."
+        }
+      ],
+      "mistake": {
+        "zh": "把整个 Pod 的高命中率当成每个 rank 都有当前前缀，可能把请求发到冷缓存。先确认这个端点已就绪，再核对它对同一兼容请求前缀的估计。队列可能长到足以抵消缓存带来的节省。",
+        "en": "A pod-wide hit rate can hide a cold rank. Check the endpoint’s readiness and its estimate for this specific compatible prefix. A long queue can outweigh the work saved by reuse."
+      },
+      "check": {
+        "question": {
+          "zh": "B 保持原样，A 的缓存也不变。若 A 的等待升到 80 ms，应改选谁？A 的等待恰好为多少时，两者打平？",
+          "en": "B stays unchanged and A keeps the same prefix. If A’s queue rises to 80 ms, which rank wins? At exactly what queue time for A do they tie?"
+        },
+        "answer": {
+          "zh": "A 现在需 80 + 20 = 100 ms，B 仍需 90 ms，改选 B。A 的待算工作占 20 ms，所以当它的等待为 90 − 20 = 70 ms 时打平。即使 A 保有全部这 160 个缓存 token，等待超过 70 ms 就会失去优势。",
+          "en": "A now takes 80 + 20 = 100 ms against B’s 90 ms, so choose B. A needs 20 ms of computation and ties when its queue reaches 90 − 20 = 70 ms. A longer queue costs it the lead even if all 160 reusable tokens remain."
+        }
+      },
+      "diagram": [
+        {
+          "zh": "筛出就绪 rank",
+          "en": "Filter ready ranks"
+        },
+        {
+          "zh": "估算各自可复用前缀",
+          "en": "Estimate local reuse"
+        },
+        {
+          "zh": "加上等待与剩余计算",
+          "en": "Add queue and compute"
+        },
+        {
+          "zh": "选端点并核对命中",
+          "en": "Route and check hits"
+        }
+      ],
+      "lessons": [
+        {
+          "course": "sglang",
+          "day": 7
+        },
+        {
+          "course": "llm-d",
+          "day": 3
+        }
+      ],
+      "related": [
+        "prefix-caching",
+        "cache-transfer",
+        "backpressure"
+      ],
+      "sources": [
+        {
+          "title": "llm-d · SGLang Wide-EP serving for GLM-5.2 (2026-11-23)",
+          "url": "https://llm-d.ai/blog/serving-glm-5-2-sglang-tiered-kv-cache-on-llm-d"
+        }
+      ]
+    },
+    {
+      "id": "kv-control-plane",
+      "category": "performance",
+      "reviewedAt": "2026-12-02",
+      "title": {
+        "zh": "LMCache 搬得动 KV，为什么控制请求还在排队？",
+        "en": "Why LMCache control calls can queue while KV bandwidth is spare"
+      },
+      "summary": {
+        "zh": "一次用户请求可能对应多次查找、存储和会话调用。先把它们换算成 RPC/s，再算要搬运的 MiB/s，看哪条路径先装满。",
+        "en": "One inference request can trigger several lookups, stores and session calls. Work out the RPCs/s and the MiB/s separately to find which path fills first."
+      },
+      "explain": [
+        {
+          "zh": "在 LMCache 团队测量的同机多进程（MP）配置中，多个推理引擎共享一个独立的缓存服务进程。引擎通过 gRPC 或 ZMQ 发短消息，请它查询块、安排存储或结束会话，这些控制调用简称 RPC。大块的 KV 数据另走 CUDA IPC，也就是同一台机器上的进程访问 GPU 内存的机制。",
+          "en": "In the single-node multiprocess (MP) configuration studied by LMCache, inference engines share a cache server process. Short control calls over gRPC or ZMQ ask it to look up blocks, arrange a store or end a session. The bulk KV data uses CUDA IPC, a way for processes on the same machine to access GPU memory."
+        },
+        {
+          "zh": "容量规划要分清三个单位。先用每条推理请求的平均控制调用次数换算出 RPC/s，再用每请求实际搬运的字节换算出 MiB/s。把两条路径的容量都折算回推理请求/s，较小值给出这个请求组合能维持的吞吐上限。还要单独量服务端 CPU 和排队时间。",
+          "en": "Capacity planning needs three units. Convert inference requests to RPCs/s using calls per request, and to MiB/s using bytes moved per request. Convert both capacity limits back to inference requests/s. The smaller bounds sustainable throughput for this request mix. Measure server CPU and queue times as well."
+        },
+        {
+          "zh": "上游记录了真实引擎的控制调用，再用真实协议和编解码重放，替代处理器按记录消耗 CPU 时间。一次饱和回放中，native gRPC 和 ZMQ 分别达到 1,617 和 1,322 RPC/s。这里测的是共享控制服务的处理能力，推理吞吐还取决于每次推理触发的调用和模型计算。",
+          "en": "The upstream experiment replayed recorded engine calls over the real transports and codecs, with stand-in handlers consuming the recorded CPU time. In one saturated replay, native gRPC reached 1,617 RPCs/s and ZMQ reached 1,322 RPCs/s. These are control-server capacities. Model work and the calls needed per inference request still affect inference throughput."
+        }
+      ],
+      "example": {
+        "setup": {
+          "zh": "以下使用独立假设数据。4 个引擎各收到 25 个推理请求/s，每请求平均 6 次控制调用、共搬运 4 MiB KV。共享服务的控制容量为 480 RPC/s，数据通道有效带宽为 800 MiB/s。设请求组合和到达速率稳定。",
+          "en": "Use independent classroom assumptions. Four engines each receive 25 inference requests/s. Each request makes six control calls and moves 4 MiB of KV in total. The shared server handles 480 RPCs/s and the data path sustains 800 MiB/s. Assume a steady arrival rate and request mix."
+        },
+        "steps": [
+          {
+            "zh": "算总到达量。4 × 25 = 100 个推理请求/s。一个引擎看起来很轻，几个引擎的调用却进入同一个服务进程。",
+            "en": "Total arrivals are 4 × 25 = 100 inference requests/s. Each engine looks lightly loaded on its own, but the same process sees all their control calls."
+          },
+          {
+            "zh": "算控制需求。100 × 6 = 600 RPC/s，比容量高 600 − 480 = 120 RPC/s。若持续以此速率提交且没有限流或丢弃，待处理的控制工作量每秒会多出相当于 120 次调用。",
+            "en": "Control demand is 100 × 6 = 600 RPCs/s, exceeding capacity by 600 − 480 = 120 RPCs/s. With sustained submissions and no throttling or drops, another 120 calls’ worth of control work accrues each second."
+          },
+          {
+            "zh": "算数据需求。100 × 4 = 400 MiB/s，低于 800 MiB/s。为这批到达请求搬 KV 的预算足够，控制调用仍会积压。",
+            "en": "Data demand is 100 × 4 = 400 MiB/s, below 800 MiB/s. The data path has capacity for the offered requests even as control work accumulates."
+          },
+          {
+            "zh": "统一单位。控制路径上限为 480 ÷ 6 = 80 个推理请求/s，数据路径上限为 800 ÷ 4 = 200 个推理请求/s。两条都要经过，因此共同上限为 80 个推理请求/s。",
+            "en": "Use common units. The control path permits 480 ÷ 6 = 80 inference requests/s. The data path permits 800 ÷ 4 = 200 inference requests/s. Each request needs both, so their combined ceiling is 80 inference requests/s."
+          }
+        ],
+        "result": {
+          "zh": "这组参数下，增加数据带宽仍会受 80 个推理请求/s 的控制上限约束。可以先检查每请求调用次数、共享服务 CPU 和 RPC 的等待时间。真正跑模型还可能引入更低的上限。",
+          "en": "For this mix, increasing data bandwidth leaves the 80 inference requests/s control ceiling in place. First inspect calls per request, shared-server CPU and RPC queue times. Running the actual model may impose a lower limit still."
+        }
+      },
+      "tradeoffs": [
+        {
+          "zh": "一次跨进程查询成本很小，多个引擎同时发起调用却能把同一服务压满。用相同请求逐步增加引擎数，记录每次 RPC 的等待和处理时间，再对照单引擎看到的首 token 延迟。",
+          "en": "One lookup can be cheap while concurrent calls from several engines saturate the shared service. Increase engine count with an otherwise fixed workload. Track RPC queueing and service times alongside the single-engine time to first token."
+        },
+        {
+          "zh": "查找、存储、结束会话的比例会改变每次调用的 CPU 成本，缓存命中也会改变搬运的字节。不同输入大小和命中率要分别估算，给流量突发预留容量。",
+          "en": "The mix of lookups, stores and session ends changes CPU cost per call. Cache hits can change bytes moved. Estimate each input-size and hit-rate mix separately and leave headroom for bursts."
+        }
+      ],
+      "mistake": {
+        "zh": "把 1,617 RPC/s 抄成“每秒能回答 1,617 个用户问题”，会漏掉一次推理触发的其他调用。先从自己的轨迹得到每请求的 RPC 次数，再比较控制服务、数据搬运和模型执行三处容量。",
+        "en": "Reading 1,617 RPCs/s as 1,617 user answers per second loses the extra calls each inference request can make. Count calls per request in your trace, then compare control, data and model execution capacity."
+      },
+      "check": {
+        "question": {
+          "zh": "把控制容量提到 720 RPC/s，其他因素不变，两个通道能持续承接原先的 100 个推理请求/s 吗？接着只把每请求搬运量从 4 MiB 提到 12 MiB，哪条路径先满？",
+          "en": "Raise control capacity to 720 RPCs/s with everything else fixed. Can the two paths sustain the original 100 inference requests/s? Then increase only bytes per request from 4 MiB to 12 MiB. Which path fills first?"
+        },
+        "answer": {
+          "zh": "第一步的控制需求 600 RPC/s、数据需求 400 MiB/s 均低于容量。第二步的数据需求变为 100 × 12 = 1,200 MiB/s，超过 800 MiB/s。数据路径现在最多支撑 800 ÷ 12 ≈ 66.7 个推理请求/s，控制路径则可支撑 720 ÷ 6 = 120 个推理请求/s。",
+          "en": "Initially, 600 RPCs/s and 400 MiB/s are both within capacity. At 12 MiB per request, demand becomes 100 × 12 = 1,200 MiB/s, above 800 MiB/s. The data path now tops out at 800 ÷ 12 ≈ 66.7 inference requests/s, while control supports 720 ÷ 6 = 120 inference requests/s."
+        }
+      },
+      "diagram": [
+        {
+          "zh": "汇总推理到达量",
+          "en": "Sum inference arrivals"
+        },
+        {
+          "zh": "换算控制 RPC/s",
+          "en": "Calculate control RPCs/s"
+        },
+        {
+          "zh": "换算 KV 的 MiB/s",
+          "en": "Calculate KV MiB/s"
+        },
+        {
+          "zh": "比较请求容量",
+          "en": "Compare request ceilings"
+        }
+      ],
+      "lessons": [
+        {
+          "course": "lmcache",
+          "day": 9
+        }
+      ],
+      "related": [
+        "backpressure",
+        "cache-transfer"
+      ],
+      "sources": [
+        {
+          "title": "LMCache · Measuring native gRPC and ZMQ under load (2026-11-23)",
+          "url": "https://blog.lmcache.ai/en/2026/11/23/grpc-in-lmcache-surpassed-zmq/"
         }
       ]
     }

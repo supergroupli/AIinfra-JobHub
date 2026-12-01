@@ -1,6 +1,7 @@
 """Validate linked teaching supplements and publish portable reading copies."""
 import re
-from urllib.parse import urlparse
+from datetime import date
+from urllib.parse import urlencode, urlparse
 
 
 def require(condition, message):
@@ -12,7 +13,13 @@ def pair(value):
     return isinstance(value, dict) and all(isinstance(value.get(lang), str) and value[lang].strip() for lang in ("zh", "en"))
 
 
-def validate_supplements(topics, cases, courses):
+def review_date(value):
+    require(isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value), "Invalid editorial review date")
+    return date.fromisoformat(value)
+
+
+def validate_supplements(topics, cases, courses, *, catalog_reviewed_at=None):
+    catalog_date = review_date(catalog_reviewed_at) if catalog_reviewed_at is not None else None
     lesson_ids = {(course["id"], step["day"]) for course in courses for step in course["steps"]}
     for kind, records in (("concept", topics), ("case", cases)):
         require(isinstance(records, list) and records, f"{kind}: empty library")
@@ -29,6 +36,9 @@ def validate_supplements(topics, cases, courses):
                 url = urlparse(source.get("url", ""))
                 require(isinstance(source.get("title"), str) and source["title"].strip() and url.scheme == "https" and url.hostname and not url.username and not url.password, f"{ident}: invalid source")
             if kind == "concept":
+                if "reviewedAt" in item:
+                    reviewed = review_date(item["reviewedAt"])
+                    require(catalog_date is None or reviewed <= catalog_date, f"{ident}: topic review follows catalog date")
                 for key in ("explain", "tradeoffs"):
                     require(isinstance(item.get(key), list) and item[key] and all(pair(p) for p in item[key]), f"{ident}: missing {key}")
                 example = item.get("example", {})
@@ -49,6 +59,11 @@ def md(value):
     return re.sub(r"([\\`*_{}\[\]<>#!|])", r"\\\1", str(value))
 
 
+def topic_url(topic, base, lang):
+    query = urlencode({"topic": topic["id"], "lang": lang})
+    return f'{base.rstrip("/")}/knowledge/?{query}#knowledge-reader'
+
+
 def fence(value):
     runs = re.findall(r"`+", value)
     delimiter = "`" * max(3, max((len(run) + 1 for run in runs), default=3))
@@ -65,6 +80,8 @@ def write_handbooks(topics, cases, out, base):
             for item in records:
                 lines += ["## " + md(item["title"][lang]), "", md(item["summary"][lang]), "", " → ".join(md(p[lang]) for p in item["diagram"]), ""]
                 if section == "knowledge":
+                    if item.get("reviewedAt"):
+                        lines += [t("本专题资料核对日期 ", "Sources for this topic reviewed on ") + item["reviewedAt"], ""]
                     for p in item["explain"]:
                         lines += [md(p[lang]), ""]
                     lines += ["### " + t("一步步计算", "Worked example"), "", md(item["example"]["setup"][lang]), ""]
@@ -82,6 +99,9 @@ def write_handbooks(topics, cases, out, base):
                     lines += ["- " + md(p[lang]) for p in item["regression"]]
                     lines += ["", md(item["limits"][lang]), "", "### " + t("独立挑战", "Independent challenge"), "", md(item["challenge"][lang]), ""]
                 lines += ["### " + t("继续学习", "Continue learning"), ""]
+                if section == "knowledge":
+                    url = topic_url(item, base or "..", lang)
+                    lines.append(f'- [{t("打开本专题网页", "Open this topic online")}]({url})')
                 for ref in item["lessons"]:
                     url = f"{base}learn/{ref['course']}/?lang={lang}#day-{ref['day']}" if base else f"../learn/{ref['course']}/?lang={lang}#day-{ref['day']}"
                     lines += [f"- [{ref['course']} · Day {ref['day']}]({url})"]

@@ -6,6 +6,7 @@ import unittest
 
 from scripts.search import build_search, text_for
 from scripts.handbooks import validate_supplements, write_handbooks
+from scripts.build import write_course_pages
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -67,6 +68,24 @@ class LearningSearchTest(unittest.TestCase):
                     self.assertIn('https://example.test/JobHub/learn/', result)
                     self.assertIn('lang=' + lang + '#day-', result)
                     if section == 'cases': self.assertIn(records[0]['command'], result)
+
+    def test_new_topics_are_reachable_from_the_corresponding_day_and_both_guides(self):
+        references = [('vllm', 5, 'suffix-decoding'), ('llm-d', 3, 'rank-cache-routing'),
+                      ('sglang', 7, 'rank-cache-routing'), ('lmcache', 9, 'kv-control-plane')]
+        courses = [course for course in self.courses if any(course['id'] == ref[0] for ref in references)]
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_course_pages(courses, root, 'example/JobHub', [], self.topics)
+            for course, day, topic in references:
+                folder = root / 'learn' / course
+                page = (folder / 'index.html').read_text()
+                lesson = page.split(f'id="day-{day}"', 1)[1].split('<section class="day-content"', 1)[0]
+                with self.subTest(course=course, day=day):
+                    self.assertIn(f'href="../../knowledge/?topic={topic}&amp;lang=zh#knowledge-reader" data-course-link', lesson)
+                    for lang, title in [('zh', f'第 {day} 天'), ('en', f'Day {day}')]:
+                        guide = (folder / f'{course}.{lang}.md').read_text()
+                        chapter = guide.split(f'\n## {title} ·', 1)[1].split('\n## ', 1)[0]
+                        self.assertIn(f'https://example.github.io/JobHub/knowledge/?topic={topic}&lang={lang}#knowledge-reader', chapter)
 
 
 if __name__ == '__main__':

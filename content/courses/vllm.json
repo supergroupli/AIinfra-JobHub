@@ -1144,6 +1144,10 @@
         {
           "title": "vLLM · Production metrics",
           "url": "https://docs.vllm.ai/en/latest/usage/metrics/"
+        },
+        {
+          "title": "vLLM · GPU suffix decoding in Model Runner V2 (2026-11-30)",
+          "url": "https://vllm.ai/blog/2026-11-30-suffix-decoding-mrv2"
         }
       ],
       "interactive": "prefix-cache",
@@ -1166,6 +1170,16 @@
           "body": {
             "zh": "关闭缓存提供对照；开启冷缓存时第一次请求还没有可复用状态；热缓存需要明确记录预热请求。真实 vLLM 的命中取决于实际 token 前缀与块管理，字符串看起来相同并不代替 tokenizer 检查。缓存也可能被容量压力驱逐。",
             "en": "Disabled caching is the control. Enabled-cold has no reusable state for its first request; warm measurements require recorded warm-up requests. Real vLLM reuse depends on token prefixes and block management, and capacity pressure can evict state."
+          }
+        },
+        {
+          "title": {
+            "zh": "从重复片段猜后续 token",
+            "en": "Draft the next tokens from a repeated phrase"
+          },
+          "body": {
+            "zh": "本日实验复用了已读输入的 KV 状态。vLLM 0.34.0 的 Model Runner V2 还可以在 GPU 上查当前请求的早先片段或已完成请求的输出，为接下来的 decode 提议 token。把每个方括号看作一枚 token。历史里有 [状态][=][正常][。]，当前末尾又出现 [状态][=]，于是提议 [正常][。]。若目标模型按贪心规则会输出 [正常][！]，这一轮采纳几个提议？目标模型一次前向计算检查草稿，保留 [正常]，用自己的 [！] 接上。在笔记里把 CPU 实验的 cache_hit 记在 prefill 一栏，把本例的“采纳 1/2”记在 decode 一栏。",
+            "en": "Today's lab reuses KV state for input the model has already read. In vLLM 0.34.0, Model Runner V2 can also search earlier parts of the current request or completed responses on the GPU to propose upcoming decode tokens. Treat each bracket as one token. History contains [status][=][ok][.]. The current sequence ends in [status][=], suggesting [ok][.]. If ordinary greedy decoding would produce [ok][!], how many proposed tokens pass? The target checks the draft in one forward pass, accepts [ok] and supplies [!] next. In your notes, put cache_hit from the CPU lab under prefill and “1 of 2 proposals accepted” from this example under decode."
           }
         }
       ],

@@ -1378,6 +1378,10 @@
         {
           "title": "SGLang request tutorial",
           "url": "https://docs.sglang.io/docs/basic_usage/send_request"
+        },
+        {
+          "title": "llm-d · Bringing First-Class SGLang Serving to llm-d (2026-11-23)",
+          "url": "https://llm-d.ai/blog/serving-glm-5-2-sglang-tiered-kv-cache-on-llm-d"
         }
       ],
       "day": 7,
@@ -1410,6 +1414,16 @@
           "body": {
             "zh": "把本地命中设为50%、远端条件命中设为80%、远端访问10ms，重算固定100ms，可复现16ms均值。把远端条件命中降到20%，得到46ms；两个百分比的分母不同，不要相加。",
             "en": "Set local hits to50%, conditional remote hits to80% and remote latency to10ms; fixed recomputation100ms yields16ms. Reducing conditional remote hits to20% yields46ms. The probabilities have different denominators."
+          }
+        },
+        {
+          "title": {
+            "zh": "同一个前缀会在哪一层命中？",
+            "en": "Where will the same prefix hit?"
+          },
+          "body": {
+            "zh": "在 GLM-5.2 的 SGLang Wide-EP 参考部署里，每个注意力数据并行单元（attention-DP rank）独立接收请求，有自己的 GPU KV 缓存。假设同一 Pod 内，前缀 P 留在 rank 0 的 GPU 上，rank 1 只能从 HiCache 的主机内存层取回 P。分别把请求送到两个 rank，会记作哪一层命中？rank 0 命中 GPU，rank 1 命中主机内存，后者还要把 KV 块搬入 GPU。诊断一次慢命中时，在记录上写下目标 rank、命中层和搬运时间。",
+            "en": "In the GLM-5.2 SGLang Wide-EP reference deployment, each attention data-parallel rank can receive requests independently and has its own GPU KV cache. Suppose two ranks share a pod. Prefix P is on rank 0's GPU, while rank 1 can retrieve P only from the HiCache host-memory tier. Which tier records a hit at each destination? Rank 0 hits on the GPU. Rank 1 hits in host memory and must move the KV blocks into GPU memory. To investigate a slow hit, record the destination rank, the tier that served it and the transfer time."
           }
         }
       ],

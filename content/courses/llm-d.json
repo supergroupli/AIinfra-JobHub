@@ -589,6 +589,10 @@
         {
           "title": "llm-d / Kubernetes / SRE · official reference",
           "url": "https://llm-d.ai/docs/architecture/router"
+        },
+        {
+          "title": "llm-d · Bringing First-Class SGLang Serving to llm-d (2026-11-23)",
+          "url": "https://llm-d.ai/blog/serving-glm-5-2-sglang-tiered-kv-cache-on-llm-d"
         }
       ],
       "explanation": [
@@ -610,6 +614,16 @@
           "body": {
             "zh": "默认热节点成本30ms，冷节点85ms；stress将热节点排队改成120ms，总成本140ms，选冷节点更合理。这些ms是输入假设，不是llm-d的实际打分公式或GPU实测。",
             "en": "Baseline costs are 30 ms for hot and 85 ms for cold. Stress raises the hot queue to 120 ms, making its total 140 ms and favoring cold. These are assumed units, not llm-d production scoring or measured GPU latency."
+          }
+        },
+        {
+          "title": {
+            "zh": "热 rank 可以多等多久？",
+            "en": "How long can a warm rank afford to queue?"
+          },
+          "body": {
+            "zh": "llm-d 的 GLM-5.2 / SGLang 参考部署将每个注意力数据并行单元（rank）注册为独立的 InferencePool 端点。路由器可逐 rank 估计前缀位置，并跟踪在途 token 数。把本课模拟中的 hot、cold 视为两个已就绪的 prefill rank。cold 要排队 5 ms、计算 80 ms，hot 只剩 20 ms 计算。热 rank 排队多久会失去优势？排队少于 65 ms 时 hot 更快，等于 65 ms 时两者耗时相同。打开 stress 记录，看 hot 的排队时间落在哪一侧。",
+            "en": "The llm-d GLM-5.2 / SGLang reference deployment registers each attention data-parallel rank as a separate InferencePool endpoint. The router can estimate prefix locality and track tokens in flight per rank. Treat hot and cold in this lab as two ready prefill ranks. Cold queues for 5 ms and computes for 80 ms. Hot has only 20 ms of compute left. When does its advantage disappear? Hot is quicker with a queue under 65 ms. At 65 ms the estimates tie. Open the stress result and see which side of the threshold its hot queue falls on."
           }
         }
       ],

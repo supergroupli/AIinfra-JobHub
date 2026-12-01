@@ -2,17 +2,20 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#183c35">
-<meta name="description" content="18 个 AI Infra 原理专题：从 KV 容量和调度到算子、分布式训练与平台可靠性。逐步算例、流程图解、误区、自查与官方来源。">
+<meta name="description" content="用图解、可复算的例子和浏览器实验学习 AI Infra。从一次请求的等待时间到缓存、并行和调度，每篇附课程和官方资料。">
 <title>原理知识库 · 聘枢 · AI Infra JobHub</title>
-<link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="../styles.css?v=20261113-growth"><link rel="stylesheet" href="./knowledge.css">
-<script src="./knowledge-model.js" defer></script><script src="./knowledge.js" defer></script>
+<link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml"><link rel="stylesheet" href="../styles.css?v=20261113-growth"><link rel="stylesheet" href="./knowledge.css"><link rel="stylesheet" href="./topic-exercises.css">
+<script src="./knowledge-model.js" defer></script><script src="./topic-exercises.js" defer></script><script src="./knowledge.js" defer></script>
 <link rel="stylesheet" href="../github-star.css">
 </head>
 <body class="knowledge-page">
 <a class="skip-link" href="#knowledge-reader" data-i18n="skip">跳到专题正文</a>
 <header class="site-header"><a class="brand" href="../" data-local="../"><img class="brand-mark" src="../assets/logo-mark.svg" width="40" height="40" alt=""><span class="brand-wordmark"><strong data-i18n="brand">聘枢</strong><small>AI Infra JobHub</small></span></a><nav aria-label="Main navigation"><a href="../#learn" data-local="../#learn" data-i18n="learn">学习库</a><a href="./" aria-current="page" data-i18n="knowledge">原理知识库</a><a href="../search/" data-local="../search/" data-i18n="searchAll">全文搜索</a><a href="../projects/" data-local="../projects/" data-i18n="projects">实战项目</a></nav><div class="header-actions"><a class="github-star-link" href="https://github.com/supergroupli/AIinfra-JobHub" target="_blank" rel="noopener noreferrer" aria-label="到 GitHub 为聘枢点 Star / Star AI Infra JobHub on GitHub" title="在 GitHub 打开仓库并点 Star / Open the repository to star it"><img src="../assets/github-mark.svg" width="17" height="17" alt=""><span class="github-star-symbol" aria-hidden="true">☆</span><span class="github-star-wide">Star on GitHub</span><span class="github-star-short">Star</span></a><button id="knowledge-language" class="language-button" type="button" aria-label="Switch to English">EN ↗</button></div></header>
 <main id="main" class="section-shell knowledge-main">
-<section class="knowledge-hero"><div><div class="eyebrow">THE IDEAS BEHIND THE SYSTEMS</div><h1 data-i18n="title">把术语连成原理，<br>把原理算明白。</h1><p data-i18n="intro">18 个专题横跨推理、性能与平台。读一张流程图，跟着算一遍，再解释一次取舍。遇到具体工程问题，也能直接返回对应课程动手验证。</p><a id="knowledge-handbook" class="button outline" href="./handbook.zh.md" download data-i18n="download">下载完整知识手册 .md ↓</a></div><aside class="knowledge-map"><span class="mono">READ → REASON → VERIFY</span><ol><li><span>01</span><strong data-i18n="map1">建立原理模型</strong></li><li><span>02</span><strong data-i18n="map2">手算一个具体例子</strong></li><li><span>03</span><strong data-i18n="map3">回到实验检验边界</strong></li></ol><p data-i18n="boundary">数值来自原创教学假设，不是硬件实测或性能承诺。</p></aside></section>
+<section class="knowledge-hero"><div><div class="eyebrow">THE IDEAS BEHIND THE SYSTEMS</div><h1 data-i18n="title">把术语连成原理，<br>把原理算明白。</h1><p data-i18n="intro">从一次请求的等待时间读起，再学缓存、并行和调度。每篇都有图解、算例和自测，也可以回到对应课程动手验证。</p><a id="knowledge-handbook" class="button outline" href="./handbook.zh.md" download data-i18n="download">下载完整知识手册 .md ↓</a></div><aside id="knowledge-recent" class="knowledge-map" aria-labelledby="recent-heading" hidden>
+  <header class="recent-header"><h2 id="recent-heading" data-i18n="recent">最近更新的专题</h2><time id="recent-date"></time></header>
+  <ul id="recent-list" class="recent-list"></ul>
+</aside></section>
 <p id="knowledge-status" class="knowledge-status" role="status" aria-live="polite"></p>
 <div id="knowledge-error" class="notice" role="alert" hidden><p data-i18n="loadError">知识库暂时无法加载，请重试。也可下载离线手册阅读。</p><button id="knowledge-retry" class="button outline" type="button" data-i18n="retry">重新加载</button></div>
 <div class="knowledge-layout">

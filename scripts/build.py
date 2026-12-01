@@ -290,11 +290,18 @@ def validate_projects(document, courses):
     return projects
 
 
-def write_course_pages(courses, out, repository, projects):
+def write_course_pages(courses, out, repository, projects, topics=()):
     template = (ROOT / "web/course.html").read_text(encoding="utf-8")
     base = public_site_url(repository)
     bench_cases = {"foundations": "batch-v1", "vllm": "prefix-v1", "llm-d": "upgrade-v1"}
+    topics_by_lesson = {}
+    for topic in topics:
+        for ref in topic["lessons"]:
+            topics_by_lesson.setdefault((ref["course"], ref["day"]), []).append(topic)
     for course in courses:
+        steps = [{**step, "linkedTopics": topics_by_lesson.get((course["id"], step["day"]), ())}
+                 for step in course["steps"]]
+        course = {**course, "steps": steps}
         folder = out / "learn" / course["id"]
         folder.mkdir(parents=True)
         project = next((item for item in projects if any(ref["id"] == course["id"] for ref in item["prerequisites"])), None)
@@ -359,9 +366,10 @@ def build():
         if course.get("format") == "primer":
             course["curriculum"]["label"] = {"zh": "零基础预备课", "en": "First steps for beginners"}
     projects = validate_projects(read_json("web/projects/projects.json"), tracks)
-    topics = read_json("web/knowledge/topics.json")["topics"]
+    knowledge = read_json("web/knowledge/topics.json")
+    topics = knowledge["topics"]
     cases = read_json("web/cases/cases.json")["cases"]
-    validate_supplements(topics, cases, tracks)
+    validate_supplements(topics, cases, tracks, catalog_reviewed_at=knowledge["reviewedAt"])
     reviews = validate_reviews(read_json("content/reviews.json"), repository, now.date())
     summaries = [{**{key: value for key, value in course.items() if key != "steps"}, "steps": [{"day": step["day"], "title": step["title"]} for step in course["steps"]]} for course in tracks]
     data = {
@@ -381,7 +389,7 @@ def build():
         shutil.rmtree(out)
     shutil.copytree(ROOT / "web", out, ignore=shutil.ignore_patterns("course.html", "__pycache__", "*.pyc", ".DS_Store", "out", "outputs", "results", "output", "artifacts"))
     package_labs(tracks + [{"lab": {"path": "diagnostics"}}], out)
-    write_course_pages(tracks, out, repository, projects)
+    write_course_pages(tracks, out, repository, projects, topics)
     build_practice(tracks, out)
     build_search(tracks, projects, topics, cases, out)
     write_handbooks(topics, cases, out, public_site_url(repository))

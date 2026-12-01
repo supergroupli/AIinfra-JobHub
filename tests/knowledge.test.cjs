@@ -3,13 +3,13 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const model=require('../web/knowledge/knowledge-model.js'),catalog=require('../web/knowledge/topics.json');
 const topic=id=>catalog.topics.find(t=>t.id===id);
 
-test('eighteen bilingual topics have complete teaching structure and real course references',()=>{
-  assert.equal(model.validate(catalog),catalog);assert.equal(catalog.topics.length,18);
-  for(const category of model.categories)assert.equal(catalog.topics.filter(t=>t.category===category).length,6);
+test('bilingual topics have complete teaching structure and real course references',()=>{
+  assert.equal(model.validate(catalog),catalog);assert.ok(catalog.topics.length>=21);
+  for(const category of model.categories)assert.ok(catalog.topics.filter(t=>t.category===category).length>=7);
   for(const t of catalog.topics){
     for(const lang of ['zh','en']){assert.ok(t.explain.every(p=>p[lang].length>70));assert.ok(t.example.steps.length>=3);assert.ok(t.check.answer[lang].length>20);}
     for(const ref of t.lessons){const course=JSON.parse(fs.readFileSync(path.join(__dirname,'../content/courses',ref.course+'.json'),'utf8'));assert.ok(course.steps.find(s=>s.day===ref.day));}
-    for(const source of t.sources)assert.ok(['docs.vllm.ai','huggingface.co','docs.pytorch.org','triton-lang.org','docs.nvidia.com','docs.ray.io','aws.amazon.com','kubernetes.io','github.com','sre.google'].includes(new URL(source.url).hostname));
+    for(const source of t.sources)assert.ok(['vllm.ai','llm-d.ai','blog.lmcache.ai','docs.vllm.ai','huggingface.co','docs.pytorch.org','triton-lang.org','docs.nvidia.com','docs.ray.io','aws.amazon.com','kubernetes.io','github.com','sre.google'].includes(new URL(source.url).hostname));
   }
 });
 
@@ -37,7 +37,9 @@ test('worked examples preserve independently calculated timing, memory and resou
 
 test('catalog validation rejects unsafe links and broken semantic references',()=>{
   for(const url of ['javascript:alert(1)','https://user:password@example.test','http://example.test','https://example.test/ a'])assert.equal(model.safeURL(url),null);
-  for(const change of [c=>c.topics[0].sources[0].url='javascript:alert(1)',c=>c.topics[0].related=['missing'],c=>c.topics[0].lessons[0].day=11,c=>c.topics[0].diagram=[],c=>c.topics[0].explain[0].en='',c=>c.topics.push(c.topics[0])]){const clone=JSON.parse(JSON.stringify(catalog));change(clone);assert.throws(()=>model.validate(clone));}
+  for(const change of [c=>c.topics[0].sources[0].url='javascript:alert(1)',c=>c.topics[0].related=['missing'],c=>c.topics[0].lessons[0].day=21,c=>c.topics[0].reviewedAt='2026-11-31',c=>c.topics[0].reviewedAt='9999-01-01',c=>c.topics[0].diagram=[],c=>c.topics[0].explain[0].en='',c=>c.topics.push(c.topics[0])]){const clone=JSON.parse(JSON.stringify(catalog));change(clone);assert.throws(()=>model.validate(clone));}
+  const extended=structuredClone(catalog);extended.topics[0].lessons=[{course:'llm-d',day:20}];
+  assert.equal(model.validate(extended),extended);
 });
 
 test('search works across languages and categories while topic selection stays within the catalog',()=>{
@@ -69,7 +71,8 @@ async function mount({url='https://example.test/knowledge/?topic=kv-capacity&lan
   const events={},window={addEventListener:(type,fn)=>events[type]=fn},values=new Map(),location=new URL(url),history={pushState(_a,_b,next){location.href=String(next);},replaceState(_a,_b,next){location.href=String(next);}};
   const storage={getItem:k=>{if(denied)throw Error('denied');return values.get(k)||null;},setItem:(k,v)=>{if(denied)throw Error('denied');values.set(k,v);}};
   let calls=0;const context=vm.createContext({document,window,history,location,URL,URLSearchParams,matchMedia:()=>({matches:mobile}),localStorage:storage,fetch:async()=>{calls++;if(failFirst&&calls===1)throw Error('offline');return {ok:true,json:async()=>JSON.parse(JSON.stringify(catalog))};}});
-  for(const file of ['knowledge-model.js','knowledge.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/knowledge',file),'utf8'),context,{filename:file});
+  for(const [,file] of html.matchAll(/<script src="\.\/([\w-]+\.js)(?:\?[^"]*)?" defer><\/script>/g))
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/knowledge',file),'utf8'),context,{filename:file});
   const settle=async()=>{await new Promise(resolve=>require('node:timers').setImmediate(resolve));};await settle();
   return {document,values,location,events,walk:()=>walk(root),settle,text:id=>document.getElementById(id).textContent,click:async id=>{await document.getElementById(id).emit('click');await settle();},change:async(id,value,type='input')=>{const node=document.getElementById(id);node.value=value;await node.emit(type);await settle();}};
 }
@@ -83,9 +86,42 @@ test('actual controller follows topic URLs, supports bilingual details and navig
 });
 
 test('actual controller handles filtering, empty results and reset without replacing the selected reading',async()=>{
-  const p=await mount();await p.change('knowledge-category','platform','change');assert.equal(p.text('knowledge-count'),'6 / 18 topics');
+  const total=catalog.topics.length,platform=catalog.topics.filter(t=>t.category==='platform').length;
+  const p=await mount();await p.change('knowledge-category','platform','change');assert.equal(p.text('knowledge-count'),`${platform} / ${total} topics`);
   await p.change('knowledge-query','no-match-xyz');assert.match(p.text('knowledge-list'),/No topics match/);assert.match(p.text('knowledge-reader'),/KV cache/);
-  await p.click('knowledge-reset');assert.equal(p.text('knowledge-count'),'18 / 18 topics');
+  await p.click('knowledge-reset');assert.equal(p.text('knowledge-count'),`${total} / ${total} topics`);
+});
+
+test('each new deep link renders its own working exercise inside the topic',async()=>{
+  for(const id of ['suffix-decoding','rank-cache-routing','kv-control-plane']){
+    const p=await mount({url:`https://example.test/knowledge/?topic=${id}&lang=en`});
+    const exercise=p.walk().find(n=>n.dataset.exercise===id);
+    assert.equal(exercise.parent,p.document.getElementById('knowledge-reader'));
+    const form=exercise.children.find(n=>n.tagName==='FORM');
+    await form.emit('submit');
+    assert.ok(p.text('exercise-'+id+'-result').length>30);
+  }
+});
+
+test('recent links open the dated additions without changing an older topic review date',async()=>{
+  const p=await mount();
+  const history=[
+    {id:'old',reviewedAt:'2025-12-01'}, {id:'new',reviewedAt:'2026-12-01'},
+    {id:'earlier',reviewedAt:'2024-12-01'}, {id:'middle',reviewedAt:'2026-02-01'}
+  ];
+  assert.deepEqual(model.recentTopics(history).map(t=>t.id),['new','middle','old']);
+  const latest=model.recentTopics(catalog.topics);
+  assert.equal(p.text('recent-date'),latest[0].reviewedAt);
+  assert.ok(p.text('knowledge-reader').includes(topic('kv-capacity').reviewedAt));
+  const oldCatalog=structuredClone(catalog);
+  for(const topic of oldCatalog.topics)delete topic.reviewedAt;
+  assert.equal(model.validate(oldCatalog),oldCatalog);
+  const featured=p.document.getElementById('recent-list');
+  await featured.children[0].children[0].emit('click');
+  assert.equal(p.location.searchParams.get('topic'),latest[0].id);
+  assert.ok(p.text('knowledge-reader').includes(latest[0].reviewedAt));
+  await p.click('knowledge-language');
+  assert.ok(p.text('recent-list').includes(latest[2].title.zh));
 });
 
 test('actual controller survives failed fetch, retries and denied storage while rejecting unknown topic navigation',async()=>{

@@ -5,8 +5,10 @@ import re
 from urllib.parse import urlencode
 
 if __package__:
+    from .handbooks import md, topic_url
     from .teaching_models import MODELS
 else:
+    from handbooks import md, topic_url
     from teaching_models import MODELS
 
 PRIMER_EXAMPLES = {
@@ -69,6 +71,19 @@ def source_links(resources):
         f'<li><a href="{esc(item["url"])}" target="_blank" rel="noopener noreferrer">{esc(item["title"])} <span aria-hidden="true">↗</span></a></li>'
         for item in resources
     ) + "</ul>"
+
+
+def lesson_topic_links(step):
+    topics = step.get("linkedTopics")
+    if not topics:
+        return ""
+    items = []
+    for topic in topics:
+        href = esc(topic_url(topic, "../..", "zh"))
+        link = localized("a", topic["title"], f'href="{href}" data-course-link')
+        items.append(f"<li>{link}</li>")
+    return (label("h3", "本节相关的原理与算例", "Concepts and worked examples for this lesson")
+            + '<ul class="reading-list">' + "".join(items) + '</ul>')
 
 
 def course_hero(course):
@@ -391,7 +406,7 @@ def primer_day(step, count):
               localized("p", step["evidence"]), '<ul>']
     for index in range(len(step["checklist"]["zh"])):
         parts.append(localized("li", {lang: step["checklist"][lang][index] for lang in ("zh", "en")}))
-    parts += ['</ul>', localized("p", step["noGpu"]), source_links(step["reading"]), '</details>']
+    parts += ['</ul>', localized("p", step["noGpu"]), lesson_topic_links(step), source_links(step["reading"]), '</details>']
     if not final:
         parts.append(primer_notes(day, capstone=False))
     parts += ['<div class="day-complete"><label>', f'<input type="checkbox" data-complete="{day}" disabled>',
@@ -420,7 +435,7 @@ def course_body(course, repository=""):
                   localized("h2", step["title"])]
         if day == 1 and course.get("lab"):
             chunks.append(lab_download(course))
-        chunks += ['<div class="lesson-block">', label("h3", "今天理解什么", "Understand the idea"), localized("p", step["lesson"]), '</div>', explanation_blocks(step),
+        chunks += ['<div class="lesson-block">', label("h3", "今天理解什么", "Understand the idea"), localized("p", step["lesson"]), '</div>', explanation_blocks(step), lesson_topic_links(step),
                    '<div class="practice-block">', label("h3", "动手做", "Put it into practice"), localized("p", step["task"]), '</div>', walkthrough_blocks(step)]
         if step.get("code"):
             code = step["code"]
@@ -505,6 +520,12 @@ def course_markdown(course, lang, site_url=None):
                         lines += [PRIMER_EXAMPLES[step["interactive"]][int(english)], '']
                     else:
                         lines += ['Open the course webpage to adjust the interactive teaching model. Simulated values are not engine performance measurements.' if english else '在课程网页中可调整交互教学模型。模拟数值不代表引擎性能实测。', '']
+                if step.get("linkedTopics"):
+                    lines += ['#### ' + ('Related concepts and worked examples' if english else '相关原理与算例'), '']
+                    for topic in step["linkedTopics"]:
+                        url = topic_url(topic, site_url or "../..", lang)
+                        lines.append(f'- [{md(pick(topic["title"]))}]({url})')
+                    lines.append('')
             if key == "task":
                 for index, item in enumerate(step.get("walkthrough", []), 1):
                     lines += [f'#### {index}. {pick(item["title"])}', '', pick(item["body"]), '']
