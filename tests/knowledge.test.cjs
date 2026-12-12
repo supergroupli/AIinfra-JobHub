@@ -9,7 +9,7 @@ test('bilingual topics have complete teaching structure and real course referenc
   for(const t of catalog.topics){
     for(const lang of ['zh','en']){assert.ok(t.explain.every(p=>p[lang].length>70));assert.ok(t.example.steps.length>=3);assert.ok(t.check.answer[lang].length>20);}
     for(const ref of t.lessons){const course=JSON.parse(fs.readFileSync(path.join(__dirname,'../content/courses',ref.course+'.json'),'utf8'));assert.ok(course.steps.find(s=>s.day===ref.day));}
-    for(const source of t.sources)assert.ok(['vllm.ai','llm-d.ai','blog.lmcache.ai','docs.vllm.ai','huggingface.co','docs.pytorch.org','triton-lang.org','docs.nvidia.com','docs.ray.io','aws.amazon.com','kubernetes.io','github.com','sre.google'].includes(new URL(source.url).hostname));
+    for(const source of t.sources)assert.ok(['www.lmsys.org','www.minimax.io','arxiv.org','vllm.ai','llm-d.ai','blog.lmcache.ai','docs.vllm.ai','huggingface.co','docs.pytorch.org','triton-lang.org','docs.nvidia.com','docs.ray.io','aws.amazon.com','kubernetes.io','github.com','sre.google'].includes(new URL(source.url).hostname));
   }
 });
 
@@ -93,7 +93,7 @@ test('actual controller handles filtering, empty results and reset without repla
 });
 
 test('each new deep link renders its own working exercise inside the topic',async()=>{
-  for(const id of ['suffix-decoding','rank-cache-routing','kv-control-plane']){
+  for(const id of ['suffix-decoding','rank-cache-routing','kv-control-plane','catalog-beam-search','rollout-sleep-budget','flash-kv-prefetch']){
     const p=await mount({url:`https://example.test/knowledge/?topic=${id}&lang=en`});
     const exercise=p.walk().find(n=>n.dataset.exercise===id);
     assert.equal(exercise.parent,p.document.getElementById('knowledge-reader'));

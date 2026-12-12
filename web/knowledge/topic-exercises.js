@@ -292,7 +292,136 @@ const JobHubTopicExercises = (() => {
     return ui.section;
   }
 
-  const builders = new Map([['suffix-decoding', suffixExercise], ['rank-cache-routing', rankExercise], ['kv-control-plane', capacityExercise]]);
+  const catalogProbabilities = {
+    A: {prefix: 0.60, next: {'1': 0.45, '2': 0.35, X: 0.20}},
+    B: {prefix: 0.40, next: {'1': 0.90, X: 0.10}}
+  };
+
+  function catalogBeam(width, catalog) {
+    const prefixes = Object.keys(catalogProbabilities)
+      .filter(prefix => catalog.some(id => id.startsWith(prefix)))
+      .sort((a, b) => catalogProbabilities[b].prefix - catalogProbabilities[a].prefix)
+      .slice(0, width);
+    const candidates = [];
+    for (const prefix of prefixes) {
+      const {prefix: first, next} = catalogProbabilities[prefix];
+      for (const [token, conditional] of Object.entries(next)) {
+        const id = prefix + token;
+        if (catalog.includes(id)) candidates.push({id, first, conditional, score: first * conditional});
+      }
+    }
+    candidates.sort((a, b) => b.score - a.score);
+    return {prefixes, candidates, kept: candidates.slice(0, width)};
+  }
+
+  function catalogExercise(id, t) {
+    const ui = shell(id, t('动手选出目录中的第一名', 'Find the top item in a catalog'),
+      t('把两枚 token 拼成一个条目 ID。先排第一枚，每轮只留得分最高的若干条路径，这个数量叫束宽。合法路径沿用原模型给出的概率，完整 ID 的分数是两步概率的乘积。试着把束宽从 1 改为 2，再下架 B1。',
+        'Each item ID has two tokens. Beam width limits how many high-scoring paths survive each step. Keep only valid catalog paths and multiply the original model probabilities. Switch from width 1 to 2, then remove B1 from the catalog.'));
+    const fields = element('div', undefined, 'topic-exercise-fields');
+    const width = selectField(fields, t('束宽', 'Beam width'), [['1', '1'], ['2', '2']]);
+    const catalog = selectField(fields, t('有效条目', 'Available items'), [['all','A1, A2, B1'], ['no-b','A1, A2']]);
+    ui.form.append(fields, rows([
+      [t('第一枚 token', 'First token'), 'P(A) = 0.60 · P(B) = 0.40'],
+      [t('A 后的概率', 'Next token after A'), '1 = 0.45 · 2 = 0.35 · X = 0.20'],
+      [t('B 后的概率', 'Next token after B'), '1 = 0.90 · X = 0.10']
+    ]));
+    addPrediction(ui, t, t('预测最终第一名', 'Predict the highest-ranked result'),
+      [['A1','A1'], ['A2','A2'], ['B1','B1']], () => {
+        const items = catalog.value === 'all' ? ['A1','A2','B1'] : ['A1','A2'];
+        const beam = catalogBeam(Number(width.value), items);
+        const best = beam.kept[0].id;
+        const exact = catalogBeam(2, items).kept[0].id;
+        const scores = beam.candidates.map(c => c.id + ' = ' + c.first.toFixed(2) + ' × ' + c.conditional.toFixed(2) + ' = ' + c.score.toFixed(2));
+        return {answer: best, summary: best === exact
+          ? t('本轮留下了目录中得分最高的完整路径。', 'This run retains the highest-scoring path in the catalog.')
+          : t('第一轮剪掉了 B；第二轮已经找不回 B1。', 'The first step pruned B, so B1 cannot return on the second step.'),
+          entries: [[t('首轮保留', 'Surviving prefixes'), beam.prefixes.join(', ')],
+            [t('展开后的合法得分', 'Scores of valid extensions'), scores.join(' · ')],
+            [t('束搜索保留', 'Final beam'), beam.kept.map(c => c.id).join(', ')],
+            [t('穷举目录的第一名', 'Best by exhaustive scoring'), exact]]};
+      });
+    return ui.section;
+  }
+
+  function trainingCycle(residualGiB, samples, switchSeconds) {
+    const available = 48 - 30 - residualGiB;
+    const microbatch = Math.max(0, Math.min(2, Math.floor(available / 6)));
+    if (!microbatch) return {available, microbatch, trainSeconds: null, totalSeconds: null};
+    const pairs = microbatch === 2 ? Math.floor(samples / 2) : 0;
+    const trainSeconds = pairs * 6 + (samples - pairs * 2) * 4;
+    return {available, microbatch, trainSeconds, totalSeconds: 20 + switchSeconds + trainSeconds};
+  }
+
+  function sleepExercise(id, t) {
+    const ui = shell(id, t('同一批样本，哪种休眠方案先训练完？', 'Which sleep strategy finishes the same update first?'),
+      t('单卡 48 GiB，训练固定开销和预留占 30 GiB，每个样本再用 6 GiB。假设主机内存够用。生成耗时 20 秒，训练 1 个样本用 4 秒、每批 2 个用 6 秒，只比较这两种已给耗时的批大小。',
+        'One GPU has 48 GiB, with 30 GiB reserved for fixed training costs and headroom. Each sample needs another 6 GiB. Assume sufficient host RAM. Rollout takes 20 s. Training takes 4 s for a single sample or 6 s for a pair. Only these two batch sizes have timing data.'));
+    const fields = element('div', undefined, 'topic-exercise-fields');
+    const samples = selectField(fields, t('每轮更新的样本数', 'Samples per update'), [['8','8'],['2','2'],['4','4'],['16','16']]);
+    const residual = numberField(fields, t('方案 B 在 GPU 上留存的 GiB', 'GPU GiB retained by B'), 3, 0, 18);
+    ui.form.append(fields, rows([
+      ['A',t('休眠留存 7 GiB，休眠 2 秒，唤醒 2 秒。', 'Sleep retains 7 GiB. Sleep takes 2 s and wake takes 2 s.')],
+      ['B',t('留存量可调，休眠 4 秒，唤醒 5 秒。', 'Adjust retained memory. Sleep takes 4 s and wake takes 5 s.')]
+    ]));
+    addPrediction(ui, t, t('预测哪个方案先完成', 'Which strategy finishes first?'), [['A','A'],['B','B']], () => {
+      const count = Number(samples.value);
+      const a = trainingCycle(7, count, 4);
+      const b = trainingCycle(Number(residual.value), count, 9);
+      const winner = b.totalSeconds !== null && b.totalSeconds < a.totalSeconds ? 'B' : 'A';
+      const describe = (plan, transition) => plan.microbatch === 0
+        ? t('连 1 个样本都放不下。', 'Even one sample does not fit.')
+        : t('可用 ' + plan.available + ' GiB，每批 ' + plan.microbatch + ' 个。', plan.available + ' GiB available, batch ' + plan.microbatch + '. ')
+          + '20 s + ' + transition + ' s + ' + plan.trainSeconds + ' s = ' + plan.totalSeconds + ' s';
+      return {answer: winner, summary: t('本轮方案 ' + winner + ' 更快。试试只训练 2 个样本，或将 B 的留存量调到 7 GiB。', 'Strategy ' + winner + ' wins this update. Try two samples or raise B’s residual to 7 GiB.'),
+        entries: [['A', describe(a,4)], ['B', describe(b,9)]]};
+    });
+    return ui.section;
+  }
+
+  function flashRead(misses, windowUs) {
+    const kib = misses * 4;
+    const readUs = misses === 0 ? 0 : 24 + kib / 2;
+    return {kib, readUs, stallUs: Math.max(0, readUs - windowUs)};
+  }
+
+  function flashExercise(id, t) {
+    const ui = shell(id, t('看看 SSD 能否赶在注意力计算前读完', 'Can the SSD finish before attention needs the blocks?'),
+      t('模型已经选定 32 个块，每块 4 KiB。只读 GPU 缓存未命中的块。每个非空读取批次花 24 µs 启动，有效带宽定为 2 KiB/µs。把未命中块从 8 个调到 24 个，看哪些读取时间会让 GPU 等待。',
+        'The model has selected 32 blocks of 4 KiB each. Read only the misses in GPU memory. A nonempty read batch costs 24 µs to start and transfers at an assumed 2 KiB/µs. Raise the misses from 8 to 24 and watch for time the GPU must wait.'));
+    const fields = element('div', undefined, 'topic-exercise-fields');
+    const misses = numberField(fields, t('GPU 未命中的块数', 'Blocks missing from GPU memory'), 8, 0, 32);
+    const lead = numberField(fields, t('可与计算重叠的时间 (µs)', 'Compute time available for overlap (µs)'), 52, 0, 200);
+    ui.form.append(fields);
+    addPrediction(ui, t, t('数据能按时到达吗？', 'Will the blocks arrive in time?'),
+      [['ready',t('能', 'In time')], ['late',t('GPU 需要等待', 'The GPU must wait')]], () => {
+        const windowUs = Number(lead.value);
+        const {kib, readUs, stallUs} = flashRead(Number(misses.value), windowUs);
+        function duration(value, label) {
+          const bar = element('meter');
+          bar.min = 0;
+          bar.max = Math.max(readUs, windowUs, 1);
+          bar.value = value;
+          bar.setAttribute('aria-label', label);
+          const row = element('div', undefined, 'exercise-duration');
+          row.append(bar, element('span', value + ' µs'));
+          return row;
+        }
+        return {answer: stallUs ? 'late' : 'ready',
+          summary: stallUs ? t('计算窗口用完后，GPU 还要等 ' + stallUs + ' µs。', 'The GPU waits another ' + stallUs + ' µs after the overlap window closes.')
+            : t('到使用时，所需块已经在 GPU 中。', 'All required blocks are in GPU memory by the deadline.'),
+          entries: [[t('本批读取', 'Read batch'), kib ? kib + ' KiB ÷ (2 KiB/µs) + 24 µs = ' + readUs + ' µs' : t('全部命中，无需发起读取。','All hits. No read is issued.')],
+            [t('读取耗时', 'Read duration'), duration(readUs, t('读取耗时，微秒','Read duration in microseconds'))],
+            [t('重叠窗口', 'Overlap window'), duration(windowUs, t('重叠窗口，微秒','Overlap window in microseconds'))],
+            [t('超过窗口的时间', 'Exposed time'), 'max(0, ' + readUs + ' − ' + windowUs + ') = ' + stallUs + ' µs']]};
+      });
+    return ui.section;
+  }
+
+  const builders = new Map([
+    ['suffix-decoding', suffixExercise], ['rank-cache-routing', rankExercise], ['kv-control-plane', capacityExercise],
+    ['catalog-beam-search', catalogExercise], ['rollout-sleep-budget', sleepExercise], ['flash-kv-prefetch', flashExercise]
+  ]);
   function render(topicId, lang) {
     const build = builders.get(topicId);
     if (!build) return null;
@@ -300,7 +429,7 @@ const JobHubTopicExercises = (() => {
     return build(topicId, t);
   }
 
-  return {render, proposeSuffix, verifyGreedy, rankRoute, kvCapacity};
+  return {render, proposeSuffix, verifyGreedy, rankRoute, kvCapacity, catalogBeam, trainingCycle, flashRead};
 })();
 
 if (typeof window !== 'undefined') window.JobHubTopicExercises = JobHubTopicExercises;

@@ -351,6 +351,14 @@
         {
           "title": "SGLang request tutorial",
           "url": "https://docs.sglang.io/docs/basic_usage/send_request"
+        },
+        {
+          "title": "NVIDIA & SGLang · Generative Retrieval in SGLang (2026-12-11)",
+          "url": "https://www.lmsys.org/blog/2026-12-11-sglang-generative-retrieval/"
+        },
+        {
+          "title": "SGLang Team · Announcing SGLang v1.0 (2026-12-04)",
+          "url": "https://www.lmsys.org/blog/2026-12-04-sglang-v1/"
         }
       ],
       "day": 2,
@@ -373,6 +381,16 @@
           "body": {
             "zh": "四种基线分别得到200、404、400、400。changed增加content=null，仍应400。输入验证先于性能计时；失败行也必须留下request_id和错误原因，不可为了好看的平均值删除。",
             "en": "Baseline cases return 200, 404, 400, 400. The changed null-content case also returns 400. Validate before performance measurement and retain failed IDs and reasons rather than deleting them from statistics."
+          }
+        },
+        {
+          "title": {
+            "zh": "检索请求成功后，怎样验收返回的编号？",
+            "en": "How do you validate the IDs in a retrieval response?"
+          },
+          "body": {
+            "zh": "SGLang v1.0.0 的原生 /generate 接口可按请求设置 beam_width（束宽）。生成式检索模型逐个 token 拼出目录编号；Trie-Head 用与该目录匹配的前缀树约束下一步。对照专题里的三门课，给响应写两项独立检查：每个返回编号都在同一版本目录里；再用手算的路径分数检查排名。束宽 1 返回 A1，束宽 2 返回 B1、A1，两组都通过目录检查，只有后一组找到了本例最高分。纸笔即可做这两项检查，原有的本地脚本用于练习 HTTP 协议校验。",
+            "en": "The native /generate route in SGLang v1.0.0 accepts a per-request beam_width. A generative retrieval model builds each catalog ID token by token. Trie-Head constrains its next steps with a matching catalog trie. For the three courses in the linked example, write two checks on the response. Look up every returned ID in the same catalog version, then compare its rank with hand-calculated path scores. Width 1 returns A1. Width 2 returns B1 and A1. Both pass membership, and only the second recovers this example’s highest score. These two checks work on paper alongside the existing offline HTTP validation lab."
           }
         }
       ],

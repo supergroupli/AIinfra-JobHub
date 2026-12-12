@@ -79,3 +79,33 @@ test('unrelated knowledge topics render no exercise without needing a DOM', () =
   assert.equal(render('prefix-caching', 'en'), null);
   assert.equal(render('constructor', 'zh'), null);
 });
+
+const {catalogBeam, trainingCycle, flashRead} = require('../web/knowledge/topic-exercises.js');
+
+test('catalog decoding prunes whole prefixes, masks invalid items and retains original probabilities', () => {
+  const catalog = ['A1', 'A2', 'B1'];
+  assert.deepEqual(catalogBeam(1, catalog).kept.map(item => item.id), ['A1']);
+  const wide = catalogBeam(2, catalog);
+  assert.deepEqual(wide.kept.map(item => item.id), ['B1', 'A1']);
+  assert.deepEqual(wide.candidates.map(item => Math.round(item.score * 100)), [36, 27, 21]);
+  assert.deepEqual(catalogBeam(2, ['A1','A2']).prefixes, ['A']);
+  assert.deepEqual(catalogBeam(2, ['A2']).kept.map(item => item.id), ['A2']);
+});
+
+test('training cycle crosses discrete capacity thresholds and accounts for fixed switching time', () => {
+  assert.equal(trainingCycle(7, 8, 4).totalSeconds, 56);
+  assert.equal(trainingCycle(3, 8, 9).totalSeconds, 53);
+  assert.equal(trainingCycle(7, 2, 4).totalSeconds, 32);
+  assert.equal(trainingCycle(3, 2, 9).totalSeconds, 35);
+  assert.equal(trainingCycle(6, 8, 9).microbatch, 2);
+  assert.equal(trainingCycle(7, 8, 9).microbatch, 1);
+  assert.equal(trainingCycle(13, 8, 9).totalSeconds, null);
+});
+
+test('SSD read batch charges one setup cost only on misses and waits only past the deadline', () => {
+  assert.deepEqual(flashRead(8, 52), {kib: 32, readUs: 40, stallUs: 0});
+  assert.deepEqual(flashRead(24, 52), {kib: 96, readUs: 72, stallUs: 20});
+  assert.equal(flashRead(14, 52).stallUs, 0);
+  assert.equal(flashRead(15, 52).stallUs, 2);
+  assert.deepEqual(flashRead(0, 0), {kib: 0, readUs: 0, stallUs: 0});
+});

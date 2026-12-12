@@ -71,7 +71,9 @@ class LearningSearchTest(unittest.TestCase):
 
     def test_new_topics_are_reachable_from_the_corresponding_day_and_both_guides(self):
         references = [('vllm', 5, 'suffix-decoding'), ('llm-d', 3, 'rank-cache-routing'),
-                      ('sglang', 7, 'rank-cache-routing'), ('lmcache', 9, 'kv-control-plane')]
+                      ('sglang', 7, 'rank-cache-routing'), ('lmcache', 9, 'kv-control-plane'),
+                      ('sglang', 2, 'catalog-beam-search'), ('post-training', 9, 'rollout-sleep-budget'),
+                      ('vllm', 6, 'rollout-sleep-budget'), ('mooncake', 5, 'flash-kv-prefetch')]
         courses = [course for course in self.courses if any(course['id'] == ref[0] for ref in references)]
         with TemporaryDirectory() as directory:
             root = Path(directory)

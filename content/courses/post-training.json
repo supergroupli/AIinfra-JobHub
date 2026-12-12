@@ -1874,6 +1874,10 @@
         {
           "title": "verl · v0.9.1 release baseline",
           "url": "https://github.com/verl-project/verl/releases/tag/v0.9.1"
+        },
+        {
+          "title": "vLLM · Sleep memory and training microbatches in colocated RL (2026-12-07)",
+          "url": "https://vllm.ai/blog/2026-12-07-sleep-whole-gpu"
         }
       ],
       "explanation": [
@@ -1895,6 +1899,16 @@
           "body": {
             "zh": "教学账本假设FP32参数4 bytes、梯度4 bytes、Adam两个状态共8 bytes，因此16 bytes/参数。BF16 rollout权重是2 bytes/参数。十亿参数对应训练状态约14.90 GiB，四分片约3.73 GiB；这不含激活、KV、临时缓冲或碎片。",
             "en": "The teaching ledger assumes 4-byte FP32 parameters, 4-byte gradients and two 4-byte Adam states: 16 bytes per parameter. BF16 rollout weights use 2 bytes per parameter. One billion parameters need about 14.90 GiB of training state or 3.73 GiB over four shards, excluding activations, KV, temporary buffers and fragmentation."
+          }
+        },
+        {
+          "title": {
+            "zh": "采样引擎睡着时，训练能多装几条样本？",
+            "en": "How many trainer samples fit while the rollout engine sleeps?"
+          },
+          "body": {
+            "zh": "vLLM 一级睡眠把权重备份到主存并释放 KV 缓存。做显存账本时，要把睡眠后仍在 GPU 上的状态单独列一行。设每卡 48 GiB，训练固定占用和安全余量共 30 GiB，每条样本的激活占 6 GiB。引擎残留 7 GiB 时，11 GiB 只能放 1 条。如果降到 3 GiB，15 GiB 能放 2 条。先算两条恰好放得下时残留最多能有几 GiB，再到本节专题把睡眠与唤醒时间计入整轮采样和训练。",
+            "en": "A level-1 vLLM sleep backs weights up in host RAM and releases the KV cache. Give the engine’s residual GPU state its own ledger entry. Assume 48 GiB per GPU, 30 GiB for fixed trainer state plus safety headroom and 6 GiB of activations per sample. A 7 GiB residue leaves 11 GiB, fitting one sample. A 3 GiB residue leaves 15 GiB, fitting two. Find the largest residue that allows two samples, then use the linked topic to add sleep and wake to the full rollout and training round."
           }
         }
       ],

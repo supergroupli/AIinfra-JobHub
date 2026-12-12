@@ -55,3 +55,6 @@
   .topic-exercise-prediction { align-items: stretch; }
   .topic-exercise-prediction button { flex: 1 1 100%; }
 }
+
+.exercise-duration { display: flex; gap: 9px; align-items: center; }
+.exercise-duration meter { width: min(100px, 45%); }

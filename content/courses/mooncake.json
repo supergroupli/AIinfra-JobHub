@@ -921,6 +921,10 @@
         {
           "title": "Mooncake observability",
           "url": "https://kvcache-ai.github.io/Mooncake/getting_started/observability.html"
+        },
+        {
+          "title": "MiniMax · MFlashKV open-source release (2026-12-07)",
+          "url": "https://www.minimax.io/blog/mflashkv-open"
         }
       ],
       "explanation": [
@@ -942,6 +946,16 @@
           "body": {
             "zh": "100MB按十进制计算，在10GB/s下为10ms，再加0.2ms固定成本得到10.2ms。本公式不包含竞争、重试、复制和并行重叠，不能替代测量。",
             "en": "100 decimal MB at 10 GB/s takes 10 ms, plus 0.2 ms fixed cost gives 10.2 ms. Contention, retries, copies and overlap are excluded, so this is a model rather than a measurement."
+          }
+        },
+        {
+          "title": {
+            "zh": "读了 40 微秒，模型等了多久？",
+            "en": "A 40 µs read. How long does the model wait?"
+          },
+          "body": {
+            "zh": "用 MiniMax 的 MFlashKV 设计练习本课的计时口径。它借助模型提前选定 KV 块，在注意力计算用到它们之前，从 SSD 把显存缺的块读回。假设页号在 0 µs 就绪并立即提交读取，最后一页在 40 µs 到，注意力在 52 µs 才用。请在时间线上圈出重叠区间，再把到达时刻改为 72 µs。两次的额外等待分别是 0 和 20 µs。把读批次耗时和模型实际停等时间记为两个字段。",
+            "en": "Use MiniMax's MFlashKV design to practice choosing a timing boundary. The model selects KV blocks early so missing blocks can be read from SSD into GPU memory before attention needs them. Suppose the IDs are ready and the reads submitted at 0 µs, the last page arrives at 40 µs, and attention needs it at 52 µs. Mark the overlap, then move the final arrival to 72 µs. The added stalls are 0 and 20 µs respectively. Record batch read time and model stall time as separate fields."
           }
         }
       ],
