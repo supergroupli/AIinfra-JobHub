@@ -1,0 +1,62 @@
+.workshop{padding-block:40px 80px;overflow-wrap:anywhere}
+.workshop h1,.workshop h2,.workshop h3{color:var(--ink);line-height:1.27;letter-spacing:-.025em;margin:0}
+.workshop h1{font-size:clamp(2rem,4.1vw,3.5rem);margin-top:8px}
+.workshop h2{font-size:clamp(1.35rem,2vw,1.85rem);margin-block:10px}
+.workshop h3{font-size:1.12rem;margin:12px 0 8px}
+.workshop p,.workshop li{line-height:1.78;font-size:.96rem;color:#466156;margin:10px 0}
+.workshop :is(button,select,textarea,input){font:inherit;color:inherit;max-width:100%}
+.workshop :is(a,button,select,summary){cursor:pointer}
+.workshop :is(button,select):focus-visible,.workshop a:focus-visible{outline:3px solid #5588cb;outline-offset:3px}
+.workshop a:not(.button),.workshop summary{font-weight:650;color:var(--ink);text-decoration:underline;text-decoration-color:#9cb5a8;text-underline-offset:4px}
+.workshop a:hover:not(.button){text-decoration-color:currentColor}
+.work-heading,.work-bar,.work-actions,.neighbors{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.work-heading{justify-content:space-between;margin-bottom:26px}
+.work-heading p{max-width:470px;font-size:1rem}
+.work-bar{background:var(--green-soft);border:1px solid #d3e0ca;border-radius:16px;padding:16px 22px;margin-bottom:24px}
+.work-bar label{font-weight:700}
+.work-bar select,.workshop textarea{background:white;min-width:0;padding:12px 14px;border:1px solid var(--line-strong);border-radius:10px}
+.work-bar select{flex:1 1 240px;width:0;text-overflow:ellipsis}
+.work-bar .button,.workshop .button{font-size:.96rem;font-weight:650}
+.bar-meter{flex:1 1 130px;margin-inline:16px;display:grid;gap:7px;font-size:.9rem;font-variant-numeric:tabular-nums}
+.bar-meter progress{accent-color:var(--ink);height:9px;width:100%}
+.work-split{display:grid;grid-template-columns:minmax(0,1.48fr) minmax(330px,1fr);gap:32px;align-items:start}
+.work-card{border:1px solid var(--line);border-radius:20px;padding:clamp(20px,2vw,30px);background:white;box-shadow:var(--shadow-small);min-width:0;scroll-margin-top:106px}
+#focus{position:sticky;top:104px;border-top:5px solid var(--ink);max-height:calc(100dvh - 124px);overflow:auto;scrollbar-width:thin}
+#focus:focus{outline:none}
+.work-actions{margin-block:14px;font-size:.91rem}
+.workshop .wide{width:100%;height:auto;white-space:normal;line-height:1.6;text-align:center;padding:13px 15px;color:white;background:var(--ink)}
+.workshop hr{border:none;border-top:1px solid var(--line);margin-block:22px}
+.workshop .work-note{font-size:.86rem}
+.workshop details{padding:13px 0;font-size:.94rem;margin:7px 0}
+.lane{position:relative;padding:0 0 22px 44px}
+.lane:not(:last-child)::before{content:"";position:absolute;left:15px;top:35px;bottom:3px;width:1px;background:#b1c6b4}
+.lane h2{font-size:1rem;margin:0 0 10px;line-height:32px;letter-spacing:0}
+.lane h2 span{position:absolute;left:0;background:#e2ecdb;color:var(--ink);font:600 12px/32px ui-monospace,monospace;text-align:center;width:32px;border-radius:50%}
+.nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(143px,1fr));gap:10px}
+.node{display:grid;align-content:space-between;text-align:left;background:white;border:1px solid #ceddcf;border-radius:13px;gap:6px;padding:12px 14px;scroll-margin:130px}
+.node.core{background:#edf5df;border-color:#a7bf92}
+.node:hover{border-color:var(--ink);box-shadow:var(--shadow-small)}
+.node[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}
+.node strong{font-size:1rem}
+.node small{display:flex;justify-content:space-between;align-items:center;font:500 12px/1.5 ui-monospace,monospace}
+.node span{height:4px;border-radius:2px;background:linear-gradient(to right,#659e67 var(--progress),#dfebe0 var(--progress))}
+.node[aria-pressed=true] span{background:linear-gradient(to right,var(--lime) var(--progress),#4c6c61 var(--progress))}
+.neighbors{gap:7px;margin-top:12px;font-size:.85rem}
+.neighbors button{background:var(--green-soft);border:0;border-radius:8px;padding:7px 10px;font-weight:650}
+.neighbors button:hover{background:var(--lime)}
+.job-match{display:block;background:var(--green-soft);border-radius:12px;padding:13px;font-size:.96rem}
+.job-match small{display:block;margin-top:6px}
+.back-map{display:none}
+.weekly{grid-template-columns:minmax(0,1.3fr) minmax(320px,1fr)}
+.weekly pre{background:#132f29;color:#e6fcce;font:500 .87rem/1.65 ui-monospace,monospace;border-radius:12px;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.weekly .investigation h3{margin-top:26px;border-top:1px solid var(--line);padding-top:24px}
+.weekly .verify{display:block;border:1px dashed #91ab9b;background:var(--paper);padding:14px;border-radius:12px;font:500 .86rem/1.65 ui-monospace,monospace}
+.verify input{display:block;margin-top:10px}
+.verify input::file-selector-button{border:1px solid var(--line-strong);padding:8px;background:white;border-radius:6px;cursor:pointer;color:var(--ink)}
+.weekly form label{display:block;font-size:.91rem;font-weight:650;margin-top:16px}
+.weekly textarea{display:block;width:100%;margin:8px 0 14px;resize:vertical;line-height:1.55;font-weight:400}
+.weekly .proof{margin-top:20px;background:var(--green-soft)}
+.proof h3{margin:0}
+@media(max-width:1050px){.bar-meter{margin-inline:0}.work-split{gap:18px}.work-bar{padding:15px}.work-heading{gap:4px}.work-heading p{max-width:unset}}
+@media(max-width:880px){.work-split{grid-template-columns:minmax(0,1fr)}#focus{position:static;overflow:visible;max-height:none}.back-map{display:block;margin-top:18px}.workshop{padding-block:24px 44px}.work-card{scroll-margin-top:144px}.work-bar select{width:100%;flex-basis:100%}.bar-meter{flex-basis:95px}.work-heading{margin-bottom:12px}.nodes{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}}
+@media(max-width:500px){.lane{padding-left:0}.lane:not(:last-child)::before{display:none}.lane h2 span{position:static;display:inline-block;margin-right:6px}.node{padding:11px}.work-card{padding:17px}.workshop textarea{font-size:16px}.workshop p{font-size:.92rem}.workshop h1{font-size:1.86rem}.workshop .button{font-size:.91rem}.work-bar{gap:10px}.nodes{grid-template-columns:repeat(2,minmax(0,1fr))}}

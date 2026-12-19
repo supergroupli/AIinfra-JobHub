@@ -4,6 +4,7 @@ import json
 import hashlib
 import os
 import re
+import runpy
 import shutil
 import zipfile
 from datetime import date, datetime, timezone
@@ -13,11 +14,13 @@ from urllib.parse import urlparse
 if __package__:
     from .learning import CATEGORIES, LEVELS, INTERACTIVE_KINDS, course_body, course_hero, course_markdown, course_nav, course_next_steps, course_study_tools, esc
     from .practice import build_practice
+    from .interview import build_interview
     from .search import build_search
     from .handbooks import validate_supplements, write_handbooks
 else:
     from learning import CATEGORIES, LEVELS, INTERACTIVE_KINDS, course_body, course_hero, course_markdown, course_nav, course_next_steps, course_study_tools, esc
     from practice import build_practice
+    from interview import build_interview
     from search import build_search
     from handbooks import validate_supplements, write_handbooks
 
@@ -71,7 +74,7 @@ def validate_records(records, kind, repository, today):
         require(isinstance(tags, list) and tags and all(isinstance(t, str) and t in TECHNOLOGIES for t in tags), f"{ident}: invalid tags")
         require(isinstance(item.get("workMode"), str) and item["workMode"] in WORK_MODES, f"{ident}: invalid workMode")
         for key in ("location", "languages", "availability"):
-            require(nonempty(item.get(key)), f"{ident}: {key} is required")
+            require(nonempty(item.get(key)) or (kind == "jobs" and bilingual(item.get(key))), f"{ident}: {key} is required")
         require(https_url(item.get("source")), f"{ident}: https source required")
         source = urlparse(item["source"])
         require(bool(repository) and source.hostname == "github.com" and re.fullmatch(r"/" + re.escape(repository) + r"/issues/[1-9]\d*", source.path) is not None and not source.query and not source.fragment, f"{ident}: source must link to this repository's submission issue")
@@ -80,10 +83,16 @@ def validate_records(records, kind, repository, today):
         require(0 < (expires - updated).days <= 90, f"{ident}: expiry must be 1–90 days after confirmation")
         require(item.get("consent") is True, f"{ident}: explicit public display consent required")
         if kind == "jobs":
-            for key in ("title", "company", "compensation", "eligibility", "seniority"):
+            for key in ("title", "company"):
                 require(nonempty(item.get(key)), f"{ident}: {key} is required")
+            for key in ("compensation", "eligibility", "seniority"):
+                require(nonempty(item.get(key)) or bilingual(item.get(key)), f"{ident}: {key} is required")
             require(isinstance(item.get("kind"), str) and item["kind"] in KINDS, f"{ident}: invalid kind")
             require(https_url(item.get("applyUrl")), f"{ident}: official https application URL required")
+            if "applyEmail" in item:
+                require(item["applyEmail"] == "career@yzinfra.com" and item["applyUrl"] == "https://yzinfra.com/"
+                        and item["source"] == "https://github.com/supergroupli/AIinfra-JobHub/issues/1",
+                        f"{ident}: unapproved application mailbox")
         else:
             require(nonempty(item.get("name")), f"{ident}: name required")
             profile = urlparse(item.get("github", ""))
@@ -336,8 +345,49 @@ def write_course_pages(courses, out, repository, projects, topics=()):
         for lang in ("zh", "en"):
             (folder / f"{course['id']}.{lang}.md").write_text(course_markdown(course, lang, base), encoding="utf-8")
     if base:
-        locations = [base] + [f"{base}{section}/" for section in ("start", "knowledge", "cases", "bench", "practice", "search", "projects", "portfolio", "career", "applications", "talent", "hiring")] + [f"{base}learn/{course['id']}/" for course in courses]
+        sections = ("start", "map", "knowledge", "cases", "bench", "practice", "interview", "source",
+                    "weekly", "search", "projects", "portfolio", "career", "applications", "talent", "hiring")
+        locations = [base] + [f"{base}{section}/" for section in sections] + [f"{base}learn/{course['id']}/" for course in courses]
         (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<url><loc>{esc(location)}</loc></url>" for location in locations) + "</urlset>\n", encoding="utf-8")
+
+
+def build_diagnostic_references(cases, out):
+    """Run the same deterministic analysis as the downloadable CPU lab."""
+    folder = ROOT / "web/labs/diagnostics"
+    analyze = runpy.run_path(str(folder / "lab.py"))["analyze"]
+    experiments = read_json("content/weekly.json")
+    require(set(experiments) == {c["id"] for c in cases}, "Weekly case library out of sync")
+    references = {}
+    for case in cases:
+        name = case["id"]
+        fixture = (folder / "fixtures" / (name + ".json")).read_bytes()
+        experiment = experiments[name]
+        require(bilingual(experiment), f"{name}: bilingual experiment required")
+        modified = json.loads(fixture)
+        target = modified
+        *parents, key = experiment["field"].split(".")
+        for field in parents:
+            target = target[int(field)] if isinstance(target, list) else target[field]
+        require(key in target, f"{name}: unknown field {key}")
+        target[key] = experiment["value"]
+        variant = (json.dumps(modified, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+        output = out / "weekly" / name
+        output.mkdir(parents=True, exist_ok=True)
+        (output / "variant.json").write_bytes(variant)
+        baseline = analyze(name, json.loads(fixture))
+        result = analyze(name, modified)
+        before, after = baseline, result
+        for key in experiment["metric"].split("."):
+            before, after = before[key], after[key]
+        require(before != after, f"{name}: experiment should change its target metric")
+        references[name] = {
+            "input_sha256": hashlib.sha256(fixture).hexdigest(),
+            "result": baseline,
+            "experiment": experiment,
+            "before": before, "after": after,
+            "variant": {"input_sha256": hashlib.sha256(variant).hexdigest(), "result": result},
+        }
+    (out / "weekly/references.json").write_text(json.dumps(references, allow_nan=False) + "\n", encoding="utf-8")
 
 
 def build():
@@ -382,6 +432,9 @@ def build():
         "jobs": validate_records(read_json("content/jobs.json"), "jobs", repository, now.date()),
         "people": validate_records(read_json("content/people.json"), "people", repository, now.date()),
     }
+    for job in data["jobs"]:
+        if "project" in job:
+            require(any(p["id"] == job["project"] for p in projects), "Unknown project on job " + job["id"])
     out = ROOT / "dist"
     if out.is_symlink():
         raise ValueError("dist cannot be a symlink")
@@ -391,6 +444,8 @@ def build():
     package_labs(tracks + [{"lab": {"path": "diagnostics"}}], out)
     write_course_pages(tracks, out, repository, projects, topics)
     build_practice(tracks, out)
+    build_interview(tracks, out)
+    build_diagnostic_references(cases, out)
     build_search(tracks, projects, topics, cases, out)
     write_handbooks(topics, cases, out, public_site_url(repository))
     (out / "data.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

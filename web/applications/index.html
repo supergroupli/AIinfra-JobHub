@@ -5,24 +5,36 @@
   <title>我的投递记录 · 聘枢 AI Infra JobHub</title>
   <meta name="description" content="私密保存在当前浏览器的 AI Infra 求职投递草稿，整理岗位、面试与下一步行动。支持 JSON 备份和 Markdown 导出。">
   <link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../styles.css?v=20261113-growth"><link rel="stylesheet" href="./applications.css">
-  <script src="./applications-model.js" defer></script><script src="./applications.js" defer></script>
+  <link rel="stylesheet" href="../styles.css?v=20261113-growth"><link rel="stylesheet" href="./applications.css?v=20261220">
+  <script src="./applications-model.js?v=20261220" defer></script><script src="./applications.js?v=20261220" defer></script>
 <link rel="stylesheet" href="../github-star.css">
 </head>
 <body class="applications-page">
   <a class="skip-link" href="#main" data-i18n="skip">跳到投递记录</a>
   <header class="site-header">
     <a class="brand" href="../" data-language-link="../"><img class="brand-mark" src="../assets/logo-mark.svg" width="40" height="40" alt=""><span class="brand-wordmark"><strong data-i18n="brand">聘枢</strong><small>AI Infra JobHub</small></span></a>
-    <nav aria-label="Main navigation"><a href="../#opportunities" data-language-link="../#opportunities" data-i18n="opportunities">找机会</a><a href="../career/" data-language-link="../career/" data-i18n="career">求职准备</a><a href="../talent/" data-language-link="../talent/" data-i18n="talent">人才广场</a><a href="./" aria-current="page" data-i18n="applications">投递记录</a></nav>
+    <nav aria-label="Main navigation"><a href="../#opportunities" data-language-link="../#opportunities" data-i18n="opportunities">找机会</a><a href="../career/" data-language-link="../career/" data-i18n="career">求职准备</a><a href="../talent/" data-language-link="../talent/" data-i18n="talent">人才广场</a><a href="./" data-language-link="./" aria-current="page" data-i18n="applications">投递记录</a></nav>
     <div class="header-actions"><a class="github-star-link" href="https://github.com/supergroupli/AIinfra-JobHub" target="_blank" rel="noopener noreferrer" aria-label="到 GitHub 为聘枢点 Star / Star AI Infra JobHub on GitHub" title="在 GitHub 打开仓库并点 Star / Open the repository to star it"><img src="../assets/github-mark.svg" width="17" height="17" alt=""><span class="github-star-symbol" aria-hidden="true">☆</span><span class="github-star-wide">Star on GitHub</span><span class="github-star-short">Star</span></a><button id="language" class="language-button" type="button" aria-label="Switch to English">EN ↗</button></div>
   </header>
   <main class="section-shell applications-main" id="main">
     <section class="applications-hero">
-      <div><span class="eyebrow">YOUR NEXT STEP / AI INFRA</span><h1 data-i18n="title">把每次机会，变成清晰的下一步。</h1><p class="applications-intro" data-i18n="intro">记下想投的岗位、已经发生的面试和下一步行动。求职有节奏，准备有方向。</p><a class="button primary" id="new-record" href="#record-form" data-i18n="newRecord">＋ 添加投递记录</a></div>
+      <div><span class="eyebrow">YOUR NEXT STEP / AI INFRA</span><h1 data-i18n="title">把每次机会，变成清晰的下一步。</h1><p class="applications-intro" data-i18n="intro">记下想投的岗位、已经发生的面试和下一步行动。求职有节奏，准备有方向。</p>
+        <div id="job-offer" class="applications-undo" hidden>
+          <div role="status"><strong id="job-title"></strong><div id="job-hint"></div></div>
+          <button id="fill-job" type="button" class="button primary" data-i18n="fillJob" hidden>填入待投递表单</button>
+        </div>
+        <a class="button primary" id="new-record" href="#record-form" data-i18n="newRecord">＋ 添加投递记录</a></div>
       <aside class="applications-boundary"><span class="mono">PRIVATE WORKSPACE</span><h2 data-i18n="privateTitle">你的求职草稿本</h2><p data-i18n="privacy">仅保存在当前设备、当前浏览器；不上传，不自动投递、不发送邮件，也不云同步。清理浏览器会丢失记录，请定期导出备份。此页不是加密保险箱，共用设备请勿填写敏感资料。</p><p data-i18n="noPublish">导出的文件包含个人笔记，请勿提交到公开 GitHub 仓库。</p></aside>
     </section>
     <noscript><p class="applications-warning">需要启用 JavaScript 才能在浏览器记录投递。JavaScript is required for this local-only tracker.</p></noscript>
-    <div id="storage-warning" class="applications-warning" role="alert" hidden><p id="storage-message"></p><button id="storage-retry" type="button" class="button outline"></button></div>
+    <div id="storage-warning" class="applications-warning" role="alert" hidden>
+      <p id="storage-message"></p>
+      <div class="applications-actions">
+        <button id="storage-export" type="button" class="button outline" data-i18n="exportJson">导出 JSON 备份</button>
+        <button id="storage-retry" type="button" class="button outline"></button>
+        <button id="storage-reload" type="button" class="button outline" data-i18n="reload" hidden>重新载入本机清单</button>
+      </div>
+    </div>
     <p id="feedback" class="applications-feedback" role="status" aria-live="polite"></p>
     <section class="applications-dashboard" aria-labelledby="records-title">
       <div class="applications-section-heading"><div><span class="eyebrow">01 / TRACK</span><h2 id="records-title" data-i18n="recordsTitle">我的机会清单</h2></div><p id="summary"></p></div>

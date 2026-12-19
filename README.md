@@ -21,6 +21,10 @@ AI Infra 的成长需要读懂原理，也需要亲手运行、观察结果、�
 | 你想做什么 | 从这里开始 |
 | --- | --- |
 | 第一次听说模型推理，想亲手试一次 | 用手机或电脑给小模型发送开头，看它怎样接出下一块文字。[从零认识 AI 推理 · 第一课](https://supergroupli.github.io/AIinfra-JobHub/learn/inference-101/?lang=zh#day-1) |
+| 想知道下一节该学什么 | [技术地图](https://supergroupli.github.io/AIinfra-JobHub/map/) 按四个岗位标出必修与选修，衔接本机进度、课程和作品 |
+| 想读懂框架代码，尝试开源贡献 | [源码精读](https://supergroupli.github.io/AIinfra-JobHub/source/) 跟读 vLLM、SGLang、Mooncake 的调用过程，完成小实验 |
+| 没有 GPU，想练工程排障 | [每周工程挑战](https://supergroupli.github.io/AIinfra-JobHub/weekly/) 下载数据、验证假设、导出报告并申请同行评审 |
+| 想练习面试时讲清技术原理 | [模拟面试](https://supergroupli.github.io/AIinfra-JobHub/interview/) 提供 200 道双语口述题、追问、限时练习和错题重练 |
 | 已有开发基础，想深入一个技术方向 | [学习路线](https://supergroupli.github.io/AIinfra-JobHub/#learn) → [实战项目](https://supergroupli.github.io/AIinfra-JobHub/projects/) |
 | 想用压测数据练习面试，解释该上线哪种配置 | 在浏览器中比较两组请求，引用记录并导出复盘。[推理压测复盘台](https://supergroupli.github.io/AIinfra-JobHub/bench/) |
 | 正在找实习或工作，想把能力讲清楚 | [求职准备](https://supergroupli.github.io/AIinfra-JobHub/career/) → [作品档案](https://supergroupli.github.io/AIinfra-JobHub/portfolio/) → [投递记录](https://supergroupli.github.io/AIinfra-JobHub/applications/) |

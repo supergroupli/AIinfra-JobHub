@@ -1,0 +1,47 @@
+{
+  "kv-capacity": {
+    "field": "sequence_tokens", "value": [4096, 4096], "metric": "required_bytes",
+    "zh": "把并发从 8 条降到 2 条，每条仍为 4,096 个 token。所需空间恰好等于预算时，还有多少余量可以接收下一个 token？",
+    "en": "Keep 4,096 tokens per sequence and reduce concurrency from eight to two. If the allocation exactly meets the budget, is there room for one more token?"
+  },
+  "tail-queue": {
+    "field": "requests.0.service_ms", "value": 10, "metric": "short_p95_wait_ms",
+    "zh": "把第一个长请求的服务时间从 100 ms 缩短至 10 ms。短请求的执行时间没变，为什么等待时间会变？",
+    "en": "Reduce the first long request from 100 ms of service to 10 ms. Why can waiting time change if short requests still take the same time to run?"
+  },
+  "prefix-miss": {
+    "field": "block", "value": 8, "metric": "stable_first.cached_tokens",
+    "zh": "把块大小从 4 改为 8。前四个 token 仍相同，为什么不能再复用一个完整块？",
+    "en": "Change the block size from four to eight. The first four tokens still match. Can an entire block be reused?"
+  },
+  "async-timing": {
+    "field": "kernels.0.device_elapsed_ms", "value": 1, "metric": "device_fastest",
+    "zh": "只把 A 在设备上的耗时改为 1 ms。两种计时的排序现在是否相同？这是否足以证明可以只看主机计时？",
+    "en": "Change only A’s device time to 1 ms. Do both timers rank the kernels alike now? Does that justify relying on host time?"
+  },
+  "ddp-scaling": {
+    "field": "sample_gradients", "value": [[2,4,3],[6,8,7]], "metric": "ddp_of_local_sums",
+    "zh": "给两个 rank 各追加一个等于本地均值的样本。总体均值保持为 5，为什么先求和再跨 rank 平均的结果还会变？",
+    "en": "Add one sample equal to each rank’s local mean. The global mean stays at five. Why does averaging local sums across ranks change?"
+  },
+  "small-collectives": {
+    "field": "small_message_count", "value": 1, "metric": "separate_us",
+    "zh": "把小消息数量改为 1。对比 separate_us 和 coalesced_us，此时合并还能省掉几次固定开销？",
+    "en": "Use just one small message. Compare separate_us with coalesced_us. How many fixed costs can coalescing still avoid?"
+  },
+  "retry-storm": {
+    "field": "attempts", "value": 2, "metric": "duplicate_side_effects",
+    "zh": "把每条丢失确认的请求最多尝试次数从 4 改为 2。重复写入会消失吗？请与原子幂等记录的结果对照。",
+    "en": "Reduce attempts on lost acknowledgments from four to two. Do duplicate writes disappear? Compare with atomic idempotency."
+  },
+  "bounded-queue": {
+    "field": "arrivals_per_tick", "value": [8,8,8,8,8,0,0,0], "metric": "remaining_unbounded",
+    "zh": "保留原来的流量，末尾追加三个没有新任务的时间步。观察积压和历史拒绝数，解释它们为什么不会一起归零。",
+    "en": "Append three idle ticks to the original traffic. Compare outstanding work with past rejections. Why do they not both drop to zero?"
+  },
+  "probe-confusion": {
+    "field": "failure_threshold", "value": 5, "metric": "startup_budget_seconds",
+    "zh": "把连续失败阈值从 3 调到 5，每次仍间隔 10 秒。与 45 秒启动时间比较，这个教学模型还会过早重启吗？",
+    "en": "Raise the failure threshold from three to five at ten-second intervals. Compare the budget with a 45-second startup. Does this model restart too early?"
+  }
+}

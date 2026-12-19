@@ -26,7 +26,7 @@ function storageFixture() {
         records.set(key, value);
       }
     },
-    draft() { return JSON.parse(records.get(draftKey)); }
+    draft(project) { return JSON.parse(records.get(project ? draftKey + ":" + project : draftKey)); }
   };
 }
 
@@ -38,6 +38,7 @@ function mountPortfolio(store, { search = "", fetchCatalog, clipboardFailure = f
   const downloads = [];
   const blobs = new Map();
   const requests = [];
+  let backup;
   let document;
 
   function element(tag = "div", dataset = {}) {
@@ -84,12 +85,14 @@ function mountPortfolio(store, { search = "", fetchCatalog, clipboardFailure = f
     if (!ids.has(match[1])) ids.set(match[1], element());
   }
   const translated = [...html.matchAll(/data-i18n="([^"]+)"/g)].map(match => element("span", { i18n: match[1] }));
+  const links = [...html.matchAll(/data-language-link="([^"]+)"/g)].map(match => element("a", { languageLink: match[1] }));
   document = {
     documentElement: {}, title: "", activeElement: null, body: element("body"),
     getElementById(id) { assert.ok(ids.has(id), `Unexpected DOM id: ${id}`); return ids.get(id); },
     querySelectorAll(selector) {
       if (selector === "[data-field]") return [...fields.values()];
       if (selector === "[data-i18n]") return translated;
+      if (selector === "[data-language-link]") return links;
       throw new Error(`Unexpected selector: ${selector}`);
     },
     createElement(tag) { return element(tag); }
@@ -106,6 +109,7 @@ function mountPortfolio(store, { search = "", fetchCatalog, clipboardFailure = f
     document, location, URL: DownloadURL, URLSearchParams, Blob, AbortController,
     history: { replaceState(_state, _title, url) { location.href = String(url); } },
     localStorage: store.localStorage,
+    JobHubBackup: { mount(options) { backup = options; } },
     navigator: { clipboard: { async writeText(value) { if (clipboardFailure) throw new Error("Clipboard denied"); copied.push(value); } } },
     fetch(url, options) {
       requests.push({ url, options });
@@ -116,7 +120,7 @@ function mountPortfolio(store, { search = "", fetchCatalog, clipboardFailure = f
   });
   new vm.Script(source, { filename: sourcePath }).runInContext(context, { timeout: 1000 });
   return {
-    ids, fields, copied, downloads, requests, document, location,
+    ids, fields, copied, downloads, requests, document, location, links, backup,
     async edit(name, value) {
       assert.ok(fields.has(name), `Unknown form field: ${name}`);
       fields.get(name).value = value;
@@ -146,7 +150,9 @@ test("portfolio edits restore verbatim after reload and language changes never m
   assert.deepEqual(store.draft().fields, record);
   await page.click("portfolio-language");
   assert.equal(JSON.parse(store.records.get("infra-commons:language")), "zh");
-  assert.equal(page.location.searchParams.has("lang"), false);
+  assert.equal(page.location.searchParams.get("lang"), "zh");
+  assert.ok(page.links.length >= 6);
+  assert.ok(page.links.every(link => new URL(link.href).searchParams.get("lang") === "zh"));
   assert.equal(page.location.searchParams.get("from"), "projects");
   assert.deepEqual(store.draft().fields, record);
 
@@ -220,20 +226,25 @@ test("clipboard failure exposes selectable Markdown without losing data", async 
   assert.match(page.ids.get("export-status").textContent, /手动复制/);
 });
 
-test("late project hints never overwrite a restored draft or edits made during fetch", async () => {
+test("late project hints never overwrite a restored project draft or edits made during fetch", async () => {
   const store = storageFixture();
   const existing = mountPortfolio(store);
-  await existing.edit("projectTitle", "My existing draft");
+  await existing.edit("projectTitle", "Previous unassigned draft");
+  const oldGeneric = store.records.get(draftKey);
+  const key = draftKey + ":vllm-cache";
+  const before = JSON.stringify({version:1, fields:{projectTitle:"My existing draft"}});
+  store.records.set(key,before);
   let respond;
   const pending = new Promise(resolve => { respond = resolve; });
   const page = mountPortfolio(store, { search: "?project=vllm-cache", fetchCatalog: () => pending });
   await page.edit("problem", "A new idea written while loading");
-  const before = store.records.get(draftKey);
+  assert.equal(store.records.get(key),before);
   respond({ ok: true, async json() { return { projects: [{ id: "vllm-cache", title: { zh: "外部项目建议" }, summary: { zh: "项目目标" }, deliverables: { zh: ["原始日志"] }, evidenceBoundary: { zh: "不代表生产结果" } }] }; } });
   await page.settle();
   assert.equal(page.fields.get("projectTitle").value, "My existing draft");
   assert.equal(page.fields.get("problem").value, "A new idea written while loading");
-  assert.equal(store.records.get(draftKey), before);
+  assert.equal(store.records.get(draftKey), oldGeneric);
+  assert.equal(store.draft("vllm-cache").fields.problem, "A new idea written while loading");
   assert.equal(page.ids.get("project-context-title").textContent, "外部项目建议");
   assert.equal(page.ids.get("project-context").hidden, false);
   assert.equal(page.requests[0].url, "../projects/projects.json");
@@ -254,5 +265,102 @@ test("a failed project fetch still permits editing and a complete Markdown downl
   assert.match(exported, /设计 · 尚未执行/);
   assert.match(exported, /Run the planned baseline/);
   assert.match(exported, /未记录/);
-  assert.equal(store.draft().fields.projectTitle, "Independent work");
+  assert.equal(store.records.size, 0, "A failed lookup must never write to a generic or project slot");
+  assert.equal(page.ids.get("save-draft").disabled,true);
+});
+
+const catalog = async () => ({ok:true, json:async()=>({projects:[{id:"vllm-cache",title:"vLLM"},{id:"mooncake-transfer",title:"Mooncake"}]})});
+async function openProject(store,project,lang="zh") {
+  const page = mountPortfolio(store,{search:`?project=${project}&lang=${lang}`,fetchCatalog:catalog});
+  await page.settle();
+  return page;
+}
+
+test("new projects start empty, legacy copy is opt-in, and JSON import targets only the current draft", async () => {
+  const store=storageFixture();
+  const legacy=mountPortfolio(store);
+  await legacy.edit("projectTitle","Old work");
+  await legacy.edit("results","Legacy result");
+  const original=store.records.get(draftKey);
+  const a=await openProject(store,"vllm-cache","en");
+  assert.equal(a.fields.get("projectTitle").value,"");
+  assert.equal(a.ids.get("copy-generic").hidden,false);
+  assert.equal(a.ids.get("open-generic").hidden,false);
+  assert.equal(store.records.size,1);
+  assert.ok(a.links.every(link=>new URL(link.href).searchParams.get("lang")==="en"));
+  await a.click("copy-generic");
+  assert.equal(a.fields.get("results").value,"Legacy result");
+  await a.edit("projectTitle","vLLM work");
+  await a.edit("results","Cache baseline");
+  assert.equal(a.ids.get("copy-generic").hidden,true);
+  await a.click("copy-generic");
+  assert.equal(store.draft("vllm-cache").fields.results,"Cache baseline");
+  const b=await openProject(store,"mooncake-transfer");
+  assert.equal(b.fields.get("projectTitle").value,"");
+  assert.equal(b.fields.get("results").value,"");
+  assert.equal(b.backup.apply({projectTitle:"Mooncake",results:"Transfer baseline"}),true);
+  assert.equal(b.backup.read().results,"Transfer baseline");
+  assert.equal(store.draft("mooncake-transfer").fields.results,"Transfer baseline");
+  assert.equal(store.records.get(draftKey),original);
+  assert.equal(mountPortfolio(store).fields.get("projectTitle").value,"Old work");
+  const again=await openProject(store,"vllm-cache");
+  assert.equal(again.fields.get("projectTitle").value,"vLLM work");
+  assert.equal(again.fields.get("results").value,"Cache baseline");
+  await again.click("portfolio-language");
+  assert.equal(again.location.searchParams.get("project"),"vllm-cache");
+  assert.equal(again.location.searchParams.get("lang"),"en");
+});
+
+test("missing projects, bad IDs, offline catalogs and corrupt drafts never overwrite storage",async()=>{
+  const store=storageFixture();
+  await mountPortfolio(store).edit("projectTitle","Original");
+  const scopedKey=draftKey+":vllm-cache";
+  store.records.set(scopedKey,JSON.stringify({version:1,fields:{projectTitle:"Stored"}}));
+  const before=[...store.records];
+  for (const page of [await openProject(store,"unknown"),await openProject(store,""),await openProject(store,"..%2Fbad"),mountPortfolio(store,{search:"?project=vllm-cache"})]) {
+    await page.settle();
+    await page.edit("results","In-memory work");
+    await page.click("save-draft");
+    assert.equal(page.backup.apply({projectTitle:"Imported only in memory"}),false);
+    assert.deepEqual([...store.records],before);
+    assert.equal(page.ids.get("save-draft").disabled,true);
+  }
+  store.records.set(scopedKey,"unreadable");
+  store.records.set(draftKey,JSON.stringify({version:2,fields:{}}));
+  for (const page of [await openProject(store,"vllm-cache"),mountPortfolio(store)]) {
+    await page.edit("results","Still exportable");
+    await page.click("save-draft");
+    assert.match(page.markdown(),/Still exportable/);
+    assert.match(page.ids.get("draft-status").textContent,/无法读取/);
+  }
+  assert.equal(store.records.get(scopedKey),"unreadable");
+  assert.equal(store.draft().version,2);
+});
+
+test("stale project tabs keep their own exportable edits and do not overwrite a newer saved draft",async()=>{
+  const store=storageFixture();
+  const a=await openProject(store,"vllm-cache"), b=await openProject(store,"vllm-cache","en");
+  await a.edit("results","First tab");
+  await b.edit("results","Second tab");
+  assert.equal(store.draft("vllm-cache").fields.results,"First tab");
+  assert.match(b.ids.get("draft-status").textContent,/Another tab/);
+  assert.equal(b.backup.read().results,"Second tab");
+  await b.click("save-draft");
+  assert.equal(store.draft("vllm-cache").fields.results,"First tab");
+});
+
+test("a malformed legacy record or blocked storage read disables saving while keeping edits exportable",async()=>{
+  const store=storageFixture();
+  const old=JSON.stringify({version:1,fields:{recordDate:"2026-02-30",results:"Irreplaceable"}});
+  store.records.set(draftKey,old);
+  for (const blocked of [false,true]) {
+    if (blocked) store.localStorage.getItem=()=>{throw Error("Read denied");};
+    const page=mountPortfolio(store,{search:"?lang=en"});
+    await page.edit("results","Export this work");
+    assert.equal(page.ids.get("save-draft").disabled,true);
+    assert.equal(page.ids.get("autosave-note").hidden,true);
+    assert.match(page.ids.get("draft-status").textContent,/Saving is paused/);
+    assert.equal(page.backup.read().results,"Export this work");
+    assert.equal(store.records.get(draftKey),old);
+  }
 });

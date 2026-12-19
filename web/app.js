@@ -17,6 +17,7 @@ const state = {lang: initialLanguage === "en" ? "en" : "zh", data: null, skills:
 const technologies = ["vLLM", "SGLang", "LMCache", "Mooncake", "Dynamo", "KV Cache", "Serving", "CUDA", "Triton", "PyTorch", "Ray", "NCCL", "Kubernetes", "Distributed Systems", "Observability", "RSI"];
 const messages = {
   zh: {
+    trackJob: "记录投递计划", findBuilders: "按岗位找人才", jobProject: "练习相关项目", companySite: "公司官网 ↗", emailRole: "邮件投递 ↗",
     primerHeading: "零基础预备课", primerLessons: "{days} 节短课", browserLab: "手机或电脑浏览器",
     benchLearner: "推理压测复盘台", benchInterview: "用压测案例面试",
     rsiBadge:"新增 · 共同进阶必修", rsiTitle:"RSI Infra：20 天搭建可验证的改进闭环", rsiBody:"从任务契约、候选生成和独立评测，到经验积累、相同预算消融与回滚。普通电脑即可开始，完成一份带原始证据的结课报告。", rsiAction:"进入 RSI Infra 必修课 ↗",
@@ -49,6 +50,9 @@ const messages = {
     privacy3: "学习进度和语言偏好保存在本浏览器。这些进度不会上传。首页访客地图由 MapMyVisitors 提供；加载地图时，MapMyVisitors 会处理访问 IP、浏览器信息并估计国家或地区。统计脚本不读取学习笔记、投递或招聘草稿，也不会加载到投递、招聘草稿、作品编辑和搜索页面。你可以通过邮件客户端将简历发送至 career@yzinfra.com，邮件由该邮箱运营方接收和处理，不会由网站自动发布到 GitHub。针对具体职位，也可使用企业官方申请入口。网站不提供私聊或简历上传存储；邮件和网页访问仍适用各服务提供方的数据处理政策。"
   },
   en: {
+    trackJob: "Plan my application", findBuilders: "Find builders by role", jobProject: "Practice project", companySite: "Company website ↗", emailRole: "Apply by email ↗",
+    mapLink: "Skills map ↗", mapHint: "Find your next lesson by role", sourceLink: "Read the code ↗", sourceHint: "Trace three real call paths",
+    weeklyLink: "Weekly challenge ↗", weeklyHint: "Diagnose a system using data", oralLink: "Mock interview ↗", oralHint: "200 questions with follow-ups",
     primerHeading: "Introductory courses", primerLessons: "{days} short lessons", browserLab: "Phone or desktop browser",
     primerCourse: "AI inference from zero", primerStart: "New to inference? Start lesson one",
     benchLearner: "Inference benchmark lab", benchInterview: "Discuss a benchmark in an interview",
@@ -178,7 +182,7 @@ function renderFilters() {
 function selectedRecords(kind) {
   const query = state.query.trim().toLocaleLowerCase();
   return currentRecords(kind).filter(item => {
-    const fields = [item.title, item.company, item.name, item.location, item.languages, item.summary?.zh, item.summary?.en, ...(item.tags ?? [])].filter(Boolean).join(" ").toLocaleLowerCase();
+    const fields = [item.title, item.company, item.name, ...[item.location, item.languages].flatMap(x => typeof x === "string" ? [x] : [x?.zh, x?.en]), item.summary?.zh, item.summary?.en, ...(item.tags ?? [])].filter(Boolean).join(" ").toLocaleLowerCase();
     return (!query || fields.includes(query)) && (!state.workMode || item.workMode === state.workMode) && (!state.skills.size || item.tags.some(tag => state.skills.has(tag)));
   }).sort((a, b) => {
     const overlap = item => item.tags.filter(tag => state.skills.has(tag)).length;
@@ -194,10 +198,22 @@ function emptyState(kind) {
   return `<div class="empty-state"><span class="empty-icon" aria-hidden="true">${kind === "jobs" ? "↗" : "+"}</span><div><h3>${h(t(title))}</h3><p>${h(t(body))}</p></div>${action}</div>`;
 }
 
+function jobLinks(item) {
+  const local = (label, page, param, id) => `<a class="text-link" href="./${page}/?${param}=${encodeURIComponent(id)}&amp;lang=${state.lang}">${h(t(label))}</a>`;
+  const email = item.applyEmail === "career@yzinfra.com";
+  return [
+    email ? `<a class="text-link" href="mailto:career@yzinfra.com?subject=${encodeURIComponent(item.title)}">${h(t("emailRole"))}</a>` : "",
+    link(t(email ? "companySite" : "apply"), item.applyUrl),
+    local("trackJob", "applications", "job", item.id),
+    item.project ? local("jobProject", "projects", "project", item.project) : "",
+    local("findBuilders", "talent", "job", item.id)
+  ].join("");
+}
+
 function listingHtml(item, kind) {
   const isJob = kind === "jobs";
   const shared = item.tags.filter(tag => state.skills.has(tag));
-  return `<article class="listing-card"><div class="listing-header"><div><h3>${h(isJob ? item.title : item.name)}</h3><div class="listing-meta">${isJob ? `${h(item.company)} · ${h(t(item.kind))} · ` : ""}${h(t(item.workMode))} · ${h(item.location)}</div></div>${tagsHtml(item.tags)}</div><p>${h(pick(item.summary))}</p>${isJob ? `<div class="listing-meta">${h(t("compensation"))}: ${h(item.compensation)}<br>${h(t("eligibility"))}: ${h(item.eligibility)}<br>${h(t("seniority"))}: ${h(item.seniority)}</div>` : ""}<div class="listing-meta">${h(t("languages"))}: ${h(item.languages)} · ${h(t("availability"))}: ${h(item.availability)}</div>${shared.length ? `<p class="match-note">${h(t("matches", {tags: shared.join(" · ")}))}</p>` : ""}<div class="listing-footer"><span class="listing-meta">${h(t("updated"))}: ${h(item.updatedAt)}<br>${h(t("validUntil"))}: ${h(item.expiresAt)}</span><div class="listing-links">${link(t(isJob ? "apply" : "portfolio"), isJob ? item.applyUrl : item.portfolio)}${!isJob ? link(t("profile"), item.github) : ""}${link(t("source"), item.source)}</div></div></article>`;
+  return `<article class="listing-card"><div class="listing-header"><div><h3>${h(isJob ? item.title : item.name)}</h3><div class="listing-meta">${isJob ? `${h(item.company)} · ${h(t(item.kind))} · ` : ""}${h(t(item.workMode))} · ${h(pick(item.location))}</div></div>${tagsHtml(item.tags)}</div><p>${h(pick(item.summary))}</p>${isJob ? `<div class="listing-meta">${h(t("compensation"))}: ${h(pick(item.compensation))}<br>${h(t("eligibility"))}: ${h(pick(item.eligibility))}<br>${h(t("seniority"))}: ${h(pick(item.seniority))}</div>` : ""}<div class="listing-meta">${h(t("languages"))}: ${h(pick(item.languages))} · ${h(t("availability"))}: ${h(pick(item.availability))}</div>${shared.length ? `<p class="match-note">${h(t("matches", {tags: shared.join(" · ")}))}</p>` : ""}<div class="listing-footer"><span class="listing-meta">${h(t("updated"))}: ${h(item.updatedAt)}<br>${h(t("validUntil"))}: ${h(item.expiresAt)}</span><div class="listing-links">${isJob ? jobLinks(item) : link(t("portfolio"), item.portfolio) + link(t("profile"), item.github)}${link(t("source"), item.source)}</div></div></article>`;
 }
 
 function renderListings() {
@@ -225,6 +241,11 @@ function openSubmission(kind) {
 }
 
 function clearFilters() {
+  const url = new URL(location.href);
+  if (url.searchParams.has("skill")) {
+    url.searchParams.delete("skill");
+    history.replaceState(null, "", url);
+  }
   state.skills.clear(); state.query = ""; state.workMode = "";
   $("#search").value = ""; $("#work-mode").value = "";
   renderFilters(); renderListings();
@@ -266,6 +287,10 @@ document.addEventListener("click", event => {
   if (button.dataset.skill) {
     const tag = button.dataset.skill;
     state.skills.has(tag) ? state.skills.delete(tag) : state.skills.add(tag);
+    const url = new URL(location.href);
+    if (state.skills.size === 1) url.searchParams.set("skill", [...state.skills][0]);
+    else url.searchParams.delete("skill");
+    history.replaceState(null,"",url);
     button.setAttribute("aria-pressed", String(state.skills.has(tag)));
     renderListings();
   }
@@ -288,5 +313,8 @@ window.addEventListener("storage", event => {
 translatePage();
 fetch("./data.json?v=20261121-primer", {cache: "no-cache"}).then(response => { if (!response.ok) throw new Error("Content unavailable"); return response.json(); }).then(data => {
   if (!Array.isArray(data.tracks) || !Array.isArray(data.paths) || !data.categories || !Array.isArray(data.jobs) || !Array.isArray(data.people)) throw new Error("Invalid content");
-  state.data = data; translatePage();
+  state.data = data;
+  const technology = new URLSearchParams(location.search).get("skill");
+  if (technology && data.technologies?.includes(technology)) state.skills.add(technology);
+  translatePage();
 }).catch(() => { $("#load-error").hidden = false; $("#load-error").textContent = t("loadError"); $("#tracks").textContent = t("loadError"); });

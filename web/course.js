@@ -12,6 +12,7 @@
   };
   const strings = {
     zh: {
+      skillMap:"在技术地图中定位 ↗", oralPractice:"本课口述面试 ↗", sourceTrail:"跟读源码与动手修改 ↗",
       studyToolsNote:"先读原理，动手验证，再用练习检查理解。", practiceCourse:"练习本课题目 / 重练错题 ↗", knowledgeLibrary:"原理与计算专题 ↗", diagnosisLabs:"故障诊断实验室 ↗", searchCourse:"搜索本课讲解与报错 ↗",
       benchLab: "推理压测复盘台",
       careerPrep:"结课自评与求职准备 ↗",
@@ -19,6 +20,7 @@
       brandName: "聘枢", brandTagline: "AI Infra JobHub", skip: "跳到课程正文", library: "学习库", opportunities: "工作与合作", community: "社区讨论 ↗", syllabus: `${dayCount} 天学习目录`, yourProgress: "我的进度", progressNote: "进度与笔记保存在本浏览器，可导出备份。勾选是自我记录，不是认证。", nextChapter: "下一步 · 把学习变成作品", nextTitle: "让别人看见你解决问题的过程。", nextDescription: "整理代码、实验记录和局限，带着作品认识同行或寻找工作。名片由你主动选择公开。", sharePortfolio: "分享作品名片 ↗", findWork: "寻找工作与合作", footerNote: "聘枢 · AI Infra JobHub，独立社区学习手册。", backLibrary: "返回学习库 ↗", unsaved: "浏览器暂时无法保存。当前页面仍保留你的输入，请导出学习记录后再离开。", saved: "已保存在本浏览器。", record: "学习记录", selfReported: "进度为本人自我记录，不是技能认证。请在作品中区分实测、模拟和未执行计划。", complete: "已完成自查", incomplete: "待完成", noNotes: "尚未填写笔记或作品链接。", exportDate: "导出时间（UTC）"
     },
     en: {
+      skillMap:"View on the skills map ↗", oralPractice:"Interview for this course ↗", sourceTrail:"Trace and modify the code ↗",
       studyToolsNote:"Understand the principles, test them, then check your reasoning with practice.", practiceCourse:"Practice this course / retry mistakes ↗", knowledgeLibrary:"Principles & worked examples ↗", diagnosisLabs:"Diagnosis labs ↗", searchCourse:"Search this course’s explanations ↗",
       benchLab: "Inference benchmark lab",
       careerPrep:"Capstone review & career prep ↗",
@@ -103,11 +105,12 @@
     });
     document.querySelectorAll("[data-i18n]").forEach(el => {
       el.textContent = text(el.dataset.i18n);
-      if (el.tagName === "A" && ["createPortfolio", "projects", "careerPrep", "practiceCourse", "knowledgeLibrary", "diagnosisLabs", "benchLab", "searchCourse"].includes(el.dataset.i18n)) {
-        const url = new URL(el.href);
-        url.searchParams.set("lang", lang);
-        el.href = url.href;
-      }
+    });
+    document.querySelectorAll('a[href^="../../"]:not([download])').forEach(el => {
+      const url = new URL(el.href);
+      if (!url.pathname.endsWith("/")) return;
+      url.searchParams.set("lang", lang);
+      el.href = el.getAttribute("href").split(/[?#]/)[0] + url.search + url.hash;
     });
     const toggle = document.getElementById("course-language");
     toggle.textContent = lang === "zh" ? "EN ↗" : "中文 ↗";

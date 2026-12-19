@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#183c35">
+<meta name="description" content="用双语口述题训练 AI Infra 面试。按方向筛选、限时模拟、查看图解并重练错题。">
+<title>口述面试 · 聘枢 · AI Infra JobHub</title>
+<link rel="icon" href="../assets/logo-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../styles.css?v=20261113-growth">
+<link rel="stylesheet" href="./interview.css">
+<script src="./interview.js" defer>
+</script>
+<link rel="stylesheet" href="../github-star.css">
+</head>
+<body class="interview-page">
+<a class="skip-link" href="#main" data-i18n="skip">跳到面试题</a>
+<header class="site-header">
+<a class="brand" href="../" data-link="../">
+<img class="brand-mark" src="../assets/logo-mark.svg" width="40" height="40" alt="">
+<span class="brand-wordmark">
+<strong data-i18n="brand">聘枢</strong>
+<small>AI Infra JobHub</small>
+</span>
+</a>
+<nav aria-label="Main navigation">
+<a href="../#learn" data-link="../#learn" data-i18n="library">学习库</a>
+<a href="../knowledge/" data-link="../knowledge/" data-i18n="knowledge">原理知识库</a>
+<a href="../practice/" data-link="../practice/" data-i18n="practice">练习与复习</a>
+<a href="../search/" data-link="../search/" data-i18n="searchLearning">学习搜索</a>
+</nav>
+<div class="header-actions">
+<a class="github-star-link" href="https://github.com/supergroupli/AIinfra-JobHub" target="_blank" rel="noopener noreferrer" aria-label="到 GitHub 为聘枢点 Star / Star AI Infra JobHub on GitHub" title="在 GitHub 打开仓库并点 Star / Open the repository to star it">
+<img src="../assets/github-mark.svg" width="17" height="17" alt="">
+<span class="github-star-symbol" aria-hidden="true">☆</span>
+<span class="github-star-wide">Star on GitHub</span>
+<span class="github-star-short">Star</span>
+</a>
+<button id="language" type="button" class="language-button" aria-label="Switch to English">EN ↗</button>
+</div>
+</header>
+<main id="main" class="section-shell">
+  <div class="intro">
+    <div>
+      <div class="eyebrow">AI INFRA &nbsp; / &nbsp; INTERVIEW</div>
+      <h1 data-i18n="title">口述面试训练</h1>
+      <p id="intro" data-i18n="intro">先说出思路，再看追问与参考答案。按课内材料整理，自己评估，不录音。</p>
+    </div>
+    <div id="score" class="score"></div>
+  </div>
+  <p id="notice" role="status"></p>
+  <p id="loading" role="status" data-i18n="loading">正在载入题库…</p>
+  <div id="workspace" hidden>
+    <fieldset id="filters">
+      <label><span data-i18n="track">技术方向</span><select id="category"></select></label>
+      <label><span data-i18n="level">课程难度</span><select id="level"></select></label>
+      <label><span data-i18n="course">来源课程</span><select id="course"></select></label>
+      <label><span data-i18n="mode">练习范围</span><select id="scope"></select></label>
+      <button type="button" class="button outline" id="reset" data-i18n="reset">重置筛选</button>
+    </fieldset>
+    <div class="bar">
+      <strong id="count" aria-live="polite"></strong>
+      <span id="mockHint"></span>
+      <button type="button" id="mock" class="button cream"></button>
+    </div>
+    <div class="layout">
+      <article id="question" tabindex="-1"></article>
+      <aside id="sidebar">
+        <div class="bar"><strong data-i18n="directory">选题</strong><span class="mono" id="page"></span></div>
+        <div id="list"></div>
+        <div class="bar">
+          <button class="button outline" id="back" data-i18n="back">上一页</button>
+          <button class="button outline" id="more" data-i18n="more">下一页</button>
+        </div>
+      </aside>
+    </div>
+    <p class="footnote" data-i18n="note">自评仅保存在当前浏览器。模拟面试从筛选结果中随机抽题，超时会自动记入错题。</p>
+  </div>
+</main>
+</body>
+</html>

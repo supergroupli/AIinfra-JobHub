@@ -1,1 +1,50 @@
-[]
+[
+  {
+    "id": "yzinfra-inference-1",
+    "status": "approved",
+    "consent": true,
+    "source": "https://github.com/supergroupli/AIinfra-JobHub/issues/1",
+    "updatedAt": "2026-11-13",
+    "expiresAt": "2027-02-11",
+    "title": "AI Infra 推理优化工程师 · Inference Optimization Engineer",
+    "company": "元智引擎 · yzinfra.com",
+    "kind": "full-time",
+    "tags": [
+      "vLLM",
+      "SGLang",
+      "Serving"
+    ],
+    "summary": {
+      "zh": "参与大模型推理框架和部署方案的设计与迭代，优化时延、吞吐量、资源占用及稳定性。掌握 vLLM 或 SGLang，具备性能调优实践经验优先。原帖正文支持济南、青岛办公，地点栏填上海，其他城市需协商。请先确认在招状态、到岗城市及对应薪资。",
+      "en": "Design inference frameworks and deployments. Improve latency, throughput, resource use and stability. Experience with vLLM or SGLang is required. Tuning experience is a plus. The description names Jinan and Qingdao while the location field lists Shanghai. Confirm availability, office location and applicable pay before applying."
+    },
+    "workMode": "hybrid",
+    "location": {
+      "zh": "济南、青岛，上海待确认",
+      "en": "Jinan or Qingdao, confirm Shanghai"
+    },
+    "eligibility": {
+      "zh": "雇佣限制未注明",
+      "en": "Eligibility unspecified"
+    },
+    "languages": {
+      "zh": "未注明",
+      "en": "Unspecified"
+    },
+    "availability": {
+      "zh": "工时与到岗日期请向招聘方确认",
+      "en": "Confirm hours and start date"
+    },
+    "seniority": {
+      "zh": "校招、社招及日常实习均可投递",
+      "en": "Graduates, experienced hires and interns welcome"
+    },
+    "compensation": {
+      "zh": "人民币 20K–50K × 12（原帖，实习待遇需另行确认）",
+      "en": "RMB 20K–50K × 12 (as posted, confirm internship pay separately)"
+    },
+    "applyUrl": "https://yzinfra.com/",
+    "applyEmail": "career@yzinfra.com",
+    "project": "vllm-cache"
+  }
+]

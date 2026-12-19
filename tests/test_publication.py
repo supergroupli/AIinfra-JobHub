@@ -41,6 +41,14 @@ class PublicationRulesTest(unittest.TestCase):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 self.validate(dict(self.job, applyUrl=url))
 
+    def test_display_translations_and_mailbox_are_checked(self):
+        bilingual = {"zh": "待确认", "en": "Please confirm"}
+        self.assertEqual(len(self.validate(dict(self.job, compensation=bilingual, location=bilingual))), 1)
+        for patch in [{"applyEmail": "career@yzinfra.com"}, {"applyEmail": "a@untrusted.example"},
+                      {"location": {"zh": "地区"}}, {"compensation": {"en": "Salary"}}]:
+            with self.subTest(patch=patch), self.assertRaises(ValueError):
+                self.validate(dict(self.job, **patch))
+
     def test_require_submission_issue_in_own_repository(self):
         for url in ("https://github.com/other/repo/issues/1", "https://github.com/community/test/issues/1/extra", "https://github.com.evil.test/community/test/issues/1"):
             with self.subTest(url=url), self.assertRaises(ValueError):

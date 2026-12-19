@@ -146,8 +146,12 @@ def course_study_tools(course, bench_case):
     links = [
         ("practiceCourse", "练习本课题目 / 重练错题 ↗", f"../../practice/?course={ident}"),
         ("knowledgeLibrary", "原理与计算专题 ↗", "../../knowledge/"),
-        ("diagnosisLabs", "故障诊断实验室 ↗", "../../cases/")
+        ("diagnosisLabs", "故障诊断实验室 ↗", "../../cases/"),
+        ("skillMap", "在技术地图中定位 ↗", f"../../map/?course={ident}"),
+        ("oralPractice", "本课口述面试 ↗", f"../../interview/?course={ident}")
     ]
+    if ident in ("vllm", "sglang", "mooncake"):
+        links.append(("sourceTrail", "跟读源码与动手修改 ↗", f"../../source/?project={ident}"))
     if bench_case:
         links.append(("benchLab", "推理压测复盘台", f"../../bench/?case={bench_case}"))
     links.append(("searchCourse", "搜索本课讲解与报错 ↗", f"../../search/?course={ident}&kind=lesson"))

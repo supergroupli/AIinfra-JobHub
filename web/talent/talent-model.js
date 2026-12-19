@@ -46,6 +46,15 @@ const TalentModel = (() => {
     return unique(records.filter(r => r && idIsSafe(r.id) && r.consent === true && fresh(r, today) && reviewStates.includes(r.status) && localized(r.title) && localized(r.summary) && string(r.author).trim() && safeUrl(r.portfolio) && repoIssue(r.source, repository) && (!['in-review', 'reproduced'].includes(r.status) || string(r.reviewer).trim()) && (r.status !== "reproduced" || evidenceUrl(r.evidence))))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
   }
+  function matchJob(records, jobs, id, today = dateKey()) {
+    const job = Array.isArray(jobs) && jobs.find(j => j && j.id === id && idIsSafe(j.id) && j.consent === true &&
+      j.status === "approved" && fresh(j, today) && Array.isArray(j.tags) && j.tags.length);
+    if (!job) return null;
+    const matches = activePeople(records, today)
+      .map(person => ({person, shared: [...new Set(job.tags.filter(tag => person.tags.includes(tag)))]}))
+      .filter(m => m.shared.length).sort((a, b) => b.shared.length - a.shared.length);
+    return {job, matches};
+  }
   function filterPeople(records, { query = "", direction = "", workMode = "", selectedOnly = false, selected = [] } = {}, today = dateKey()) {
     query = string(query).trim().toLocaleLowerCase();
     const selectedIds = new Set(selected);
@@ -73,6 +82,6 @@ const TalentModel = (() => {
     if (!current.length) lines.push(pick("没有当前有效的已选名片。", "No currently active profiles selected."), "");
     return lines.join("\n");
   }
-  return { directions, reviewStates, localized, safeUrl, validDate, dateKey, fresh, evidenceUrl, activePeople, activeReviews, filterPeople, cleanSelection, shortlistMarkdown };
+  return { directions, reviewStates, localized, safeUrl, validDate, dateKey, fresh, evidenceUrl, activePeople, activeReviews, matchJob, filterPeople, cleanSelection, shortlistMarkdown };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = TalentModel;

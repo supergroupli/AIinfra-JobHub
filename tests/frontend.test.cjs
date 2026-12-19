@@ -140,6 +140,7 @@ function mountCourse(store, { id = "vllm", hash = "#day-1", dayCount = 10, withB
         "[data-day-link]": dayLinks,
         ".day-content": sections,
         "[data-zh][data-en]": [],
+        'a[href^="../../"]:not([download])': [],
         "[data-i18n]": []
       };
       assert.ok(selector in selections, `Unexpected DOM selector: ${selector}`);

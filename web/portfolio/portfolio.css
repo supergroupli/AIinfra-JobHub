@@ -158,6 +158,21 @@
   line-height: 1.8;
 }
 
+.portfolio-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin: 18px 0;
+  color: #405c4d;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.portfolio-scope strong { margin-right: auto; }
+.portfolio-scope [hidden] { display: none; }
+.portfolio-scope .button { white-space: normal; font-size: 12px; padding: 10px 14px; }
+
 .portfolio-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);

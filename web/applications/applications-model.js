@@ -75,26 +75,80 @@ const ApplicationsModel = (() => {
     for (const r of records(list)) {
       out.push(`## ${safe(r.company)} · ${safe(r.role)}`,"",`${en?"Status":"状态"}: ${status[r.status]}`,`${en?"Application date":"投递日期"}: ${r.appliedAt || "—"}`,`${en?"Next step date":"下一步日期"}: ${r.nextAt || "—"}`);
       // Encode Markdown delimiters even when URL's parser leaves them unescaped.
-      if (r.url) out.push(`${en?"Official URL (user supplied)":"官方链接（用户填写，未核验）"}: <${r.url.replace(/[<>\\`\s]/g,c=>encodeURIComponent(c))}>`);
+      if (r.url) out.push(`${en?"Saved URL":"已保存的链接"}: <${r.url.replace(/[<>\\`\s]/g,c=>encodeURIComponent(c))}>`);
       out.push("",safe(r.notes),"");
     }
     return out.join("\n");
   }
-  function createStore(storage) {
-    let list = [], error = "", blocked = false;
-    try { const saved = storage.getItem(STORAGE_KEY); if (saved !== null) list = parse(saved); }
-    catch (_) { error = "load"; blocked = true; }
-    function persist() {
-      if (blocked) { error = "load"; return false; }
-      try { storage.setItem(STORAGE_KEY,backup(list)); error = ""; return true; }
-      catch (_) { error = "save"; return false; }
+  const same = (a,b) => a === b || Boolean(a && b && fields.every(key => a[key] === b[key]));
+
+  // Only apply changes made since this tab last read or saved the list. An
+  // absent record is meaningful: it may have been deleted in either tab.
+  function reconcile(base, local, latest) {
+    const index = list => new Map(list.map(r=>[r.id,r]));
+    const before = index(base), after = index(local), result = index(latest);
+    for (const id of new Set([...before.keys(), ...after.keys()])) {
+      const original = before.get(id), change = after.get(id), current = result.get(id);
+      if (same(original,change) || same(current,change)) continue;
+      if (!same(original,current)) fail("conflict");
+      if (change) result.set(id,change); else result.delete(id);
     }
+    return records([...result.values()]);
+  }
+  function createStore(storage) {
+    let base = [], list = [], error = "", unreadable;
+    function read(replace = false) {
+      const raw = storage.getItem(STORAGE_KEY);
+      try {
+        const result = raw === null ? [] : parse(raw);
+        unreadable = undefined;
+        return result;
+      } catch (_) {
+        // A prior confirmation must never authorize deleting a newer file.
+        if (replace && raw === unreadable) return base;
+        unreadable = raw;
+        fail("load");
+      }
+    }
+    function reload() {
+      try { list = base = read(); error = ""; return true; }
+      catch (_) { error = "load"; return false; }
+    }
+    function persist(replace = false) {
+      try {
+        const merged = reconcile(base,list,read(replace));
+        storage.setItem(STORAGE_KEY,backup(merged));
+        list = base = merged;
+        unreadable = undefined;
+        error = "";
+        return true;
+      } catch (err) {
+        // Preserve both the in-memory edits for export and the original
+        // baseline for a retry against whatever is on disk at that time.
+        error = ["conflict","limit","load"].includes(err.message) ? err.message : "save";
+        return false;
+      }
+    }
+    reload();
     return {
-      get records() { return list.map(r=>({...r})); }, get error() { return error; }, get blocked() { return blocked; },
+      get records() { return list.map(r=>({...r})); }, get error() { return error; },
+      get blocked() { return unreadable !== undefined; },
       set(next) { list = records(next); return persist(); },
-      retry(replaceUnreadable = false) { if (replaceUnreadable) blocked = false; return persist(); }
+      retry: persist, reload
     };
   }
-  return {STORAGE_KEY,FORMAT,MAX_RECORDS,MAX_BYTES,statuses,date,today,https,record,records,parse,backup,merge,upsert,remove,due,markdown,createStore};
+  // Look up only an ID in the site's public catalog. No query-string fields
+  // are trusted as job details, and no private application data is involved.
+  function publicJob(jobs,id,utcDate = new Date().toISOString().slice(0,10)) {
+    if (!Array.isArray(jobs) || typeof id !== "string" || !/^[a-z0-9-]+$/.test(id)) return null;
+    const job = jobs.find(item=>item?.id === id);
+    if (!job || job.status !== "approved" || job.consent !== true || !date(job.expiresAt) || job.expiresAt < utcDate) return null;
+    if (typeof job.applyUrl !== "string" || !/^https:\/\//i.test(job.applyUrl)) return null;
+    try {
+      const {company,role,url} = record({id:"public",company:job.company.trim(),role:job.title.trim(),url:job.applyUrl,status:"planned",appliedAt:"",nextAt:"",notes:""});
+      return {company,role,url};
+    } catch (_) { return null; }
+  }
+  return {STORAGE_KEY,FORMAT,MAX_RECORDS,MAX_BYTES,statuses,date,today,https,record,records,parse,backup,merge,upsert,remove,due,markdown,createStore,same,publicJob};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = ApplicationsModel;

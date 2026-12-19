@@ -22,6 +22,7 @@
     }
   };
   let language = "zh", selected = [], storageFailed = false, exportState = "", repository = "supergroupli/AIinfra-JobHub";
+  let jobId = new URLSearchParams(location.search).get("job"), jobs = [];
   let people = [], reviews = [], peopleReady = false, reviewsReady = false, peopleFailed = false, reviewsFailed = false;
   try { language = JSON.parse(localStorage.getItem(languageKey)) === "en" ? "en" : "zh"; } catch { /* Defaults to Chinese. */ }
   if (["zh", "en"].includes(new URLSearchParams(location.search).get("lang"))) language = new URLSearchParams(location.search).get("lang");
@@ -93,8 +94,23 @@
     const filtered = M.filterPeople(people, { query: $("talent-search").value, direction: $("talent-direction").value, workMode: $("talent-work-mode").value, selectedOnly: $("talent-selected-only").checked, selected });
     $("talent-total").textContent = active.length;
     $("talent-count").textContent = text("peopleCount", {visible: filtered.length, total: active.length});
-    filtered.forEach(person => $("talent-grid").append(profileCard(person)));
-    $("talent-empty").hidden = filtered.length > 0;
+    let count = filtered.length;
+    const result = jobId && M.matchJob(filtered, jobs, jobId);
+    $("matched-job").hidden = !jobId;
+    if (jobId) {
+      const label = language === "en" ? "Shared technologies only. Confirm eligibility separately." : "仅按共同技术排序，地域、经验与到岗条件需另行确认。";
+      $("matched-job").textContent = result ? result.job.title + " · " + result.job.tags.join(" / ") + " · " + label :
+        (language === "en" ? "Job unavailable. Clear filters to browse all profiles." : "岗位已失效或不存在，清空筛选可浏览全部公开名片。");
+      const matches = result ? result.matches : [];
+      $("talent-count").textContent = text("peopleCount", {visible: matches.length, total: active.length});
+      for (const {person, shared} of matches) {
+        const card = profileCard(person);
+        card.append(node("p", (language === "en" ? "Shared skills · " : "共同技术 · ") + shared.join(" / "), "talent-role"));
+        $("talent-grid").append(card);
+      }
+      count = matches.length;
+    } else filtered.forEach(person => $("talent-grid").append(profileCard(person)));
+    $("talent-empty").hidden = count > 0;
     $("talent-empty-title").textContent = text(active.length ? "noMatches" : "noProfiles");
     $("talent-empty-description").textContent = text(active.length ? "noMatchesBody" : "noProfilesBody");
     renderShortlist();
@@ -129,7 +145,7 @@
   }
   async function loadPeople() {
     peopleFailed = false; peopleReady = false; renderPeople();
-    try { const data = await readJSON("../data.json?v=talent-v1"); if (!Array.isArray(data.people)) throw new Error("Invalid catalog"); people = data.people; if (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(data.repository || "")) repository = data.repository; peopleReady = true; setLinks(); }
+    try { const data = await readJSON("../data.json?v=talent-v1"); if (!Array.isArray(data.people)) throw new Error("Invalid catalog"); people = data.people; jobs = data.jobs; if (/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(data.repository || "")) repository = data.repository; peopleReady = true; setLinks(); }
     catch { peopleFailed = true; }
     renderPeople(); renderReviews();
   }
@@ -147,7 +163,14 @@
   });
   $("talent-search").addEventListener("input", renderPeople);
   ["talent-direction", "talent-work-mode", "talent-selected-only"].forEach(id => $(id).addEventListener("change", renderPeople));
-  $("reset-talent").addEventListener("click", () => { $("talent-search").value = ""; $("talent-direction").value = ""; $("talent-work-mode").value = ""; $("talent-selected-only").checked = false; renderPeople(); });
+  $("reset-talent").addEventListener("click", () => {
+    if (jobId) {
+      jobId = null;
+      const url = new URL(location.href);
+      url.searchParams.delete("job");
+      history.replaceState(null, "", url);
+    }
+    $("talent-search").value = ""; $("talent-direction").value = ""; $("talent-work-mode").value = ""; $("talent-selected-only").checked = false; renderPeople(); });
   $("clear-shortlist").addEventListener("click", () => { selected = []; saveSelection(); exportState = ""; renderPeople(); });
   $("export-shortlist").addEventListener("click", () => {
     syncSelection(); if (!peopleReady || !selected.length) { renderPeople(); return; }

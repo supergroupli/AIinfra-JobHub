@@ -55,6 +55,7 @@ body:
         - Triton
         - Kubernetes
         - Distributed Systems
+        - RSI
     validations:
       required: true
   - type: textarea
@@ -79,6 +80,10 @@ body:
     id: location
     attributes:
       label: "Location, eligibility and hours / 地区、雇佣限制与时间"
+      placeholder: |
+        Confirmed locations / 已开放办公地点
+        Locations by agreement / 需协商的城市
+        Work permit, languages and hours / 工签、语言与工时
       description: "State eligible countries/regions, work authorization or sponsorship, timezone overlap, languages and expected hours. Remote does not automatically mean worldwide. / 说明可雇佣地区、工作许可或签证支持、时区重叠、语言和工作时间；远程不等于全球可雇佣。"
     validations:
       required: true
@@ -86,6 +91,7 @@ body:
     id: compensation
     attributes:
       label: "Compensation / 报酬"
+      placeholder: "List full-time and internship rates separately / 全职、实习请分别注明"
       description: "Range, currency and period, e.g. USD 100k–140k/year. For volunteer work, explicitly state unpaid. / 范围、币种与计薪周期；志愿合作明确写无薪。"
     validations:
       required: true
@@ -93,6 +99,7 @@ body:
     id: application
     attributes:
       label: "Official application URL / 官方申请入口"
+      placeholder: "https://example.org/careers/role"
       description: "Use an HTTPS company or project application page; do not ask applicants to post private resumes here. / 使用 HTTPS 官方申请页，不要求求职者公开简历。"
     validations:
       required: true
@@ -100,6 +107,7 @@ body:
     id: expiry
     attributes:
       label: "Expiry date / 展示截止日期"
+      placeholder: "YYYY-MM-DD (UTC)"
       description: "YYYY-MM-DD; reconfirm within 90 days, preferably 30 / 最长 90 天，建议 30 天后重新确认。"
     validations:
       required: true

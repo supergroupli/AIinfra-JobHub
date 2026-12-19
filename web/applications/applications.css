@@ -46,6 +46,9 @@
 .applications-warning,.applications-undo { margin:18px 0; padding:18px 22px; background:#f8eddd; border:1px solid #dfc59f; border-radius:10px; font-size:13px; line-height:1.8; }
 .applications-warning p { margin:0 0 12px; }.applications-warning .button { background:white; }
 .applications-undo { display:flex; align-items:center; justify-content:space-between; gap:15px; background:#eaf2e4; border-color:#c7d5bb; }
+#job-offer { overflow-wrap:anywhere; }
+#job-offer .button { flex-shrink:0; }
+#job-title { font-size:16px; }
 .applications-feedback { min-height:25px; font-size:13px; color:#315a43; line-height:1.8; }.applications-feedback.is-error { color:#914529; }
 .applications-preview { padding:18px; background:white; border:1px solid #c0cfc1; border-radius:10px; font-size:13px; line-height:1.8; overflow-wrap:anywhere; }
 .applications-preview h3 { margin:0; }.applications-preview ul { padding-left:20px; max-height:210px; overflow:auto; }.applications-preview li+li { margin-top:8px; }

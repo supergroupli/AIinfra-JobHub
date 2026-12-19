@@ -45,6 +45,88 @@ test("storage failures retain current records, and unreadable originals require 
   corrupt.retry(true);assert.equal(writes,1);assert.equal(corrupt.blocked,false);
 });
 
+function memory(initial=[]) {
+  let raw=M.backup(initial), fail=false;
+  return {
+    getItem:()=>raw,
+    setItem:(_,text)=>{ if (fail) throw Error("quota"); raw=text; },
+    fail(value=true){ fail=value; },
+    list:()=>M.parse(raw)
+  };
+}
+
+test("two tabs preserve independent additions, edits and deletions including retries",()=>{
+  const storage=memory([sample("one"),sample("two")]);
+  const a=M.createStore(storage),b=M.createStore(storage);
+  assert.ok(a.set(M.upsert(a.records,sample("a"))));
+  assert.ok(b.set(M.upsert(b.records,sample("b"))));
+  assert.deepEqual(storage.list().map(r=>r.id),["one","two","a","b"]);
+  assert.ok(a.set(M.remove(a.records,"one")));
+  assert.ok(b.set(M.upsert(b.records,sample("two",{notes:"B's edit"}))));
+  assert.deepEqual(storage.list().map(r=>r.id),["two","a","b"]);
+  storage.fail();
+  assert.equal(a.set(M.remove(a.records,"b")),false);
+  storage.fail(false);
+  assert.ok(b.set(M.upsert(b.records,sample("new"))));
+  assert.ok(a.retry());
+  assert.deepEqual(storage.list(),[sample("two",{notes:"B's edit"}),sample("a"),sample("new")]);
+  assert.equal(b.set(M.upsert(b.records,sample("b",{notes:"Stale edit"}))),false);
+  assert.equal(b.error,"conflict");
+  assert.equal(storage.list().some(r=>r.id==="b"),false);
+  assert.equal(b.retry(),false);
+  assert.ok(b.reload());
+  assert.deepEqual(b.records,a.records);
+});
+
+test("different changes to one ID, unreadable storage and concurrent limits fail closed",()=>{
+  for (const action of [list=>M.remove(list,"one"),list=>M.upsert(list,sample("one",{notes:"Mine"}))]) {
+    const storage=memory([sample("one")]);
+    const a=M.createStore(storage),b=M.createStore(storage);
+    assert.ok(a.set([sample("one",{notes:"Theirs"})]));
+    const next=action(b.records);
+    assert.equal(b.set(next),false);
+    assert.equal(b.error,"conflict");
+    assert.equal(b.retry(true),false);
+    assert.deepEqual(b.records,next);
+    assert.deepEqual(storage.list(),a.records);
+  }
+  const storage=memory(Array.from({length:99},(_,i)=>sample("role-"+i)));
+  const a=M.createStore(storage),b=M.createStore(storage);
+  assert.ok(a.set(M.upsert(a.records,sample("first"))));
+  assert.equal(b.set(M.upsert(b.records,sample("second"))),false);
+  assert.equal(b.error,"limit");
+  assert.deepEqual(storage.list(),a.records);
+  storage.setItem(M.STORAGE_KEY,"bad-1");
+  assert.equal(a.set(M.remove(a.records,"first")),false);
+  assert.ok(a.blocked);
+  storage.setItem(M.STORAGE_KEY,"bad-2");
+  assert.equal(a.retry(true),false,"Confirmation was for different unreadable content");
+  assert.equal(storage.getItem(),"bad-2");
+  storage.setItem(M.STORAGE_KEY,M.backup([sample("recovered")]));
+  assert.ok(a.retry(true));
+  assert.deepEqual(storage.list(),[sample("recovered")],"Never replace a newly recovered valid file");
+});
+
+test("a failed delete cannot erase a later edit on retry, and a failed read cannot authorize a write",()=>{
+  const storage=memory([sample("a")]);
+  const a=M.createStore(storage), b=M.createStore(storage);
+  storage.fail();
+  assert.equal(a.set([]),false);
+  storage.fail(false);
+  assert.ok(b.set([sample("a",{notes:"Changed during outage"})]));
+  assert.equal(a.retry(),false);
+  assert.equal(a.error,"conflict");
+  assert.deepEqual(storage.list(),b.records);
+  let readable=false;
+  const c=M.createStore({getItem(){if (!readable) throw Error("permission");return storage.getItem();},setItem:storage.setItem});
+  assert.equal(c.set([sample("c")]),false);
+  assert.equal(c.retry(true),false);
+  assert.deepEqual(storage.list(),b.records);
+  readable=true;
+  assert.ok(c.retry());
+  assert.deepEqual(storage.list(),[...b.records,sample("c")]);
+});
+
 // Small event-capable DOM, running the real browser script rather than a copy of its logic.
 function harness(options={}) {
   class Element {
@@ -60,12 +142,16 @@ function harness(options={}) {
     el.hidden=/\bhidden\b/.test(match[2]);all.push(el);
   }
   els.status.value="planned";els["filter-status"].value="all";
-  const storage=new Map(options.initialSaved===undefined?[]:[[M.STORAGE_KEY,options.initialSaved]]),writes=[];let failSave=!!options.failSave;
+  const storage=options.storage??new Map(options.initialSaved===undefined?[]:[[M.STORAGE_KEY,options.initialSaved]]),writes=[];let failSave=!!options.failSave;
   const localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>{if(failSave&&key===M.STORAGE_KEY)throw Error("quota");storage.set(key,value);writes.push({key,value});}};
   const document={getElementById:id=>{assert.ok(els[id],id);return els[id];},createElement:tag=>new Element(tag),querySelectorAll:selector=>all.filter(el=>selector==="[data-i18n]"?el.dataset.i18n:selector==="[data-language-link]"?el.dataset.languageLink:false),documentElement:{},body:new Element("body"),addEventListener(){}};
-  const sandbox={ApplicationsModel:M,document,localStorage,location:{search:"",href:"https://example.org/applications/"},history:{replaceState(){}},URL,URLSearchParams,Blob,TextEncoder,setTimeout:()=>{},crypto:{randomUUID:()=>`generated-${writes.length}-${Math.random()}`.replace(/\./g,"-")},window:{addEventListener(){},confirm:()=>options.confirm!==false}};
+  const requests=[], listeners={};
+  const sandbox={ApplicationsModel:M,document,localStorage,location:new URL("https://example.org/applications/"+(options.search??"")),history:{replaceState(){}},URL,URLSearchParams,Blob,TextEncoder,setTimeout:()=>{},crypto:{randomUUID:()=>`generated-${writes.length}-${Math.random()}`.replace(/\./g,"-")},window:{addEventListener(type,fn){listeners[type]=fn;},confirm:()=>options.confirm!==false},
+    navigator:{locks:options.locks},
+    fetch:async(url,init)=>{requests.push({url,init});return {ok:!options.offline,json:async()=>({jobs:options.jobs})};}
+  };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../web/applications/applications.js"),"utf8"),sandbox);
-  return {els,storage,writes,setFailure:value=>{failSave=value;},fill:(patch={})=>{const record=sample("ignored",patch);for(const key of ["company","role","url","status","appliedAt","nextAt","notes"])els[key].value=record[key];},event:(id,event="click")=>els[id].dispatch(event)};
+  return {els,storage,writes,requests,listeners,links:all.filter(el=>el.dataset.languageLink),setFailure:value=>{failSave=value;},fill:(patch={})=>{const record=sample("ignored",patch);for(const key of ["company","role","url","status","appliedAt","nextAt","notes"])els[key].value=record[key];},event:(id,event="click")=>els[id].dispatch(event)};
 }
 
 test("actual UI keeps failed saves in memory, exports them and retries persistence",async()=>{
@@ -91,7 +177,10 @@ test("actual UI handles editing, undo, language changes and hostile text without
   const before=h.storage.get(M.STORAGE_KEY);await h.event("language");assert.equal(h.storage.get(M.STORAGE_KEY),before);assert.equal(h.els.save.textContent,"Save on this device");
   await h.els.records.children[0].children.at(-1).children[1].click();assert.equal(M.parse(h.storage.get(M.STORAGE_KEY)).length,0);
   await h.event("undo");assert.equal(M.parse(h.storage.get(M.STORAGE_KEY))[0].notes,"Edited note");
-  const source=fs.readFileSync(path.join(__dirname,"../web/applications/applications.js"),"utf8");assert.ok(!/innerHTML|insertAdjacentHTML|fetch\(|XMLHttpRequest/.test(source));
+  assert.deepEqual(h.requests,[],"Manual tracking should work completely offline");
+  const source=fs.readFileSync(path.join(__dirname,"../web/applications/applications.js"),"utf8");
+  assert.ok(!/innerHTML|insertAdjacentHTML|XMLHttpRequest|sendBeacon/.test(source));
+  assert.equal(source.match(/fetch\(/g).length,1,"Only the static jobs file may be loaded");
 });
 
 test("actual UI blocks replacing unreadable saved data when explicit confirmation is declined",async()=>{
@@ -104,4 +193,76 @@ test("actual UI clears stale import previews when a newly selected file fails",a
   const h=harness();h.els["import-text"].value=M.backup([sample()]);await h.event("preview");assert.equal(h.els["import-preview"].hidden,false);
   h.els["import-file"].files=[{size:100,text:async()=>{throw Error("read failed");}}];await h.event("import-file","change");await h.event("confirm-import");
   assert.equal(h.els["import-preview"].hidden,true);assert.equal(h.els["import-text"].value,"");assert.equal(h.storage.get(M.STORAGE_KEY),undefined);
+});
+
+test("real controller serializes saves, preserves active edits and offers conflict export and reload",async()=>{
+  const storage=new Map(), seen=[];
+  let queue=Promise.resolve();
+  const locks={request(key,callback){seen.push(key);return queue=queue.then(callback);}};
+  const a=harness({storage,locks}),b=harness({storage,locks});
+  a.fill({company:"Tab A"}); b.fill({company:"Tab B"});
+  await Promise.all([a.event("record-form","submit"),b.event("record-form","submit")]);
+  assert.deepEqual(seen,[M.STORAGE_KEY,M.STORAGE_KEY]);
+  assert.deepEqual(M.parse(storage.get(M.STORAGE_KEY)).map(r=>r.company),["Tab A","Tab B"]);
+  a.listeners.storage({key:M.STORAGE_KEY});
+  assert.equal(a.els.records.children.length,2);
+  for(const page of [a,b]) await page.els.records.children[0].children.at(-1).children[0].click();
+  a.els.notes.value="Saved in A";
+  await a.event("record-form","submit");
+  b.els.notes.value="Unsaved B";
+  b.listeners.storage({key:M.STORAGE_KEY});
+  b.listeners.focus();
+  await b.event("record-form","submit");
+  assert.equal(M.parse(storage.get(M.STORAGE_KEY))[0].notes,"Saved in A");
+  assert.equal(b.els["storage-reload"].hidden,false);
+  await b.event("storage-export");
+  assert.equal(M.parse(b.els["export-text"].value)[0].notes,"Unsaved B");
+  await b.event("storage-reload");
+  assert.equal(b.els["storage-warning"].hidden,true);
+  await b.event("export-json");
+  assert.equal(M.parse(b.els["export-text"].value)[0].notes,"Saved in A");
+});
+
+const listing={id:"test-job",company:"Public fixture",title:"Test role",status:"approved",consent:true,expiresAt:"2099-12-31",applyUrl:"https://example.org/jobs/role"};
+const settle=()=>new Promise(resolve=>setImmediate(resolve));
+test("job links fetch only the anonymous catalog and require explicit prefill and save",async()=>{
+  const h=harness({search:"?job=test-job&lang=en&company=untrusted&url=https://wrong.example",jobs:[listing]});
+  await settle();
+  assert.equal(h.requests.length,1);
+  const {url,init}=h.requests[0];
+  assert.equal(url,"../data.json");
+  assert.equal(init.credentials,"omit");
+  assert.equal(init.referrerPolicy,"no-referrer");
+  assert.equal(init.mode,"same-origin");
+  assert.equal(init.method??"GET","GET");
+  assert.equal(init.body,undefined);
+  assert.equal(h.els["fill-job"].hidden,false);
+  assert.equal(h.els.company.value,"");
+  assert.ok(h.links.every(link=>new URL(link.href).searchParams.get("lang")==="en"));
+  await h.event("fill-job");
+  assert.equal(h.els.company.value,listing.company);
+  assert.equal(h.els.role.value,listing.title);
+  assert.equal(h.els.url.value,listing.applyUrl);
+  assert.equal(h.els.status.value,"planned");
+  assert.equal(h.storage.size,0);
+  h.els.company.value="Manual edit";
+  await h.event("fill-job");
+  assert.equal(h.els.company.value,"Manual edit");
+  await h.event("record-form","submit");
+  assert.equal(M.parse(h.storage.get(M.STORAGE_KEY))[0].company,"Manual edit");
+  assert.equal(h.requests.length,1);
+});
+
+test("unknown, unapproved, withdrawn, expired and invalid jobs cannot overwrite user input",async()=>{
+  for(const patch of [{id:"different"},{status:"withdrawn"},{status:"pending"},{consent:false},{expiresAt:"2020-12-20"},{expiresAt:"2099-02-29"},{applyUrl:"javascript:alert(1)"},{applyUrl:"https://a:b@example.org/"},{company:""}]){
+    const h=harness({search:"?job=test-job",jobs:[{...listing,...patch}]});
+    h.fill({company:"Existing draft"});
+    await settle();
+    assert.equal(h.els["fill-job"].hidden,true);
+    await h.event("fill-job");
+    assert.equal(h.els.company.value,"Existing draft");
+    assert.equal(h.storage.size,0);
+  }
+  assert.ok(M.publicJob([listing],listing.id,listing.expiresAt));
+  assert.equal(M.publicJob([listing],listing.id,"2100-01-01"),null);
 });
